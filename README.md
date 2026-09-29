@@ -1,7 +1,7 @@
 # APK.TW 自動簽到 Chrome 擴充功能
 
 ![Chrome Extension](https://img.shields.io/badge/Chrome-Extension-green)
-![Version](https://img.shields.io/badge/version-1.0.8-blue)
+![Version](https://img.shields.io/badge/version-1.0.9-blue)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 
 ## 概述
@@ -76,6 +76,10 @@ Chrome 擴充功能，自動為 APK.TW 論壇執行每日簽到與每週積分�
 無需建置步驟，直接載入即可。所有檔案皆為原生 JavaScript。
 
 ## 更新日誌
+
+### v1.0.9 (2026-09-30)
+- **每週積分任務 id 自動偵測** — 不再硬編碼 `id=7`，改為從任務列表找出標題含「每週／積分」的任務，網站新增任務導致 id 變動也能正確領取
+- **移除「已領取」預判** — 過去若任務頁面沒有 `do=apply`/`do=draw` 字串就直接當作已領取並跳過領取，Discuz! 改版後按鈕渲染方式改變會導致永遠領不到；現在一律直接執行申請＋領取，由伺服器判斷重複
 
 ### v1.0.8 (2026-08-05)
 - **修復「顯示可簽到但實際已簽到」** — 檢查狀態時改用 `dsu_amupper` API 權威驗證（讀伺服器真實回應），不再靠頁面按鈕猜測；已簽到會自動補回 storage 標記

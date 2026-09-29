@@ -163,41 +163,62 @@ class APKTwBackground {
     }
   }
 
-  async claimWeeklyTask() {
+  async findWeeklyTaskId() {
     try {
-      // 先抓任務頁面，以網站實際狀態為準（不直接信任 storage 標記，避免舊誤標卡死）
-      const viewRes = await fetch('https://apk.tw/home.php?mod=task&do=view&id=7', { credentials: 'include' });
+      const res = await fetch('https://apk.tw/home.php?mod=task', { credentials: 'include' });
+      const html = await res.text();
+      const candidates = [];
+      const linkRe = /do=view&id=(\d+)/g;
+      let m;
+      while ((m = linkRe.exec(html)) !== null) {
+        if (!candidates.includes(m[1])) candidates.push(m[1]);
+      }
+      for (const id of candidates) {
+        try {
+          const vres = await fetch(`https://apk.tw/home.php?mod=task&do=view&id=${id}`, { credentials: 'include' });
+          const vhtml = await vres.text();
+          const title = (vhtml.match(/<title>([^<]*)<\/title>/i) || [])[1] || '';
+          if (/每週|每周|積分|积分/.test(title)) return id;
+        } catch { }
+      }
+      return candidates[0] || '7';
+    } catch {
+      return '7';
+    }
+  }
+
+  async claimWeeklyTask() {
+    const id = await this.findWeeklyTaskId();
+    try {
+      const viewRes = await fetch(`https://apk.tw/home.php?mod=task&do=view&id=${id}`, { credentials: 'include' });
       const viewText = await viewRes.text();
 
-      // 未登入
       if (viewText.includes('需要先登錄') || viewText.includes('請先登錄')) {
         return { claimed: false, error: '未登入' };
       }
 
-      // 頁面無申請/領取按鈕 → 已領取（Discuz! 已領取狀態不顯示任務按鈕）
       if (!viewText.includes('do=apply') && !viewText.includes('do=draw')) {
         if (!await this.isWeeklyTaskClaimed()) await this.markWeeklyTaskClaimed();
-        console.log('[APK.TW] 每週積分已領取（頁面確認）');
+        console.log(`[APK.TW] 每週積分已領取（任務 id=${id} 頁面無申請/領取按鈕）`);
         return { claimed: true, alreadyClaimed: true };
       }
 
-      // 有按鈕 → 執行申請 → 領取
-      await fetch('https://apk.tw/home.php?mod=task&do=apply&id=7', { credentials: 'include' });
-      await fetch('https://apk.tw/home.php?mod=task&do=draw&id=7', { credentials: 'include' });
+      await fetch(`https://apk.tw/home.php?mod=task&do=apply&id=${id}`, { credentials: 'include' });
+      await fetch(`https://apk.tw/home.php?mod=task&do=draw&id=${id}`, { credentials: 'include' });
       await this.markWeeklyTaskClaimed();
 
-      // 重新檢查任務頁面確認狀態
-      const checkRes = await fetch('https://apk.tw/home.php?mod=task&do=view&id=7', { credentials: 'include' });
+      const checkRes = await fetch(`https://apk.tw/home.php?mod=task&do=view&id=${id}`, { credentials: 'include' });
       const checkText = await checkRes.text();
 
       if (!checkText.includes('do=apply') && !checkText.includes('do=draw')) {
-        console.log('[APK.TW] 每週積分已領取');
+        console.log(`[APK.TW] 每週積分已領取（任務 id=${id}）`);
         return { claimed: true };
       }
       if (checkText.includes('需要先登錄') || checkText.includes('請先登錄')) {
         return { claimed: false, error: '未登入' };
       }
       console.log('[APK.TW] 每週積分領取後頁面:', checkText.slice(0, 120));
+      await chrome.storage.local.set({ apk_tw_diag_reply: checkText.slice(0, 300) });
       return { claimed: false, error: '領取無結果' };
     } catch (e) {
       console.log('[APK.TW] 每週積分領取失敗:', e.message);
