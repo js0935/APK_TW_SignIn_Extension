@@ -842,6 +842,8 @@ class APKTwBackground {
 
   async clearSiteChangeGuard({ log = true } = {}) {
     await ext.storage.local.remove(STORAGE_KEYS.SITE_CHANGE_STATE);
+    await this.clearRetry();
+    await this.clearWeeklyRetry();
     if (log) await this.addLog('已手動解除網站改版保護', true);
     await this.updateBadge();
     return { success: true };
@@ -1258,7 +1260,7 @@ class APKTwBackground {
    * Authoritative sign-in request through the service worker fetch (not throttled by tab timers).
    * Returns { status: 'success' | 'signed' | 'error' | 'network' | 'unknown', code, message }.
    */
-  async fetchCheckSignIn() {
+  async fetchCheckSignIn({ recordSiteChange = true } = {}) {
     try {
       const settings = await this.getSettings();
       const base = settings.siteBaseUrl;
@@ -1276,7 +1278,7 @@ class APKTwBackground {
           code: 'missing_formhash',
           message: '找不到表單驗證碼（formhash）'
         };
-        await this.recordSiteChangeSignal(missing.code, missing.message);
+        if (recordSiteChange) await this.recordSiteChangeSignal(missing.code, missing.message);
         return missing;
       }
 
@@ -1306,7 +1308,9 @@ class APKTwBackground {
         // The endpoint returned a recognizable Discuz! error message, so the page structure is intact.
         await this.resetSiteChangeState();
       } else if (verdict.status === 'unknown') {
-        await this.recordSiteChangeSignal(verdict.code || 'unknown', verdict.message);
+        if (recordSiteChange) {
+          await this.recordSiteChangeSignal(verdict.code || 'unknown', verdict.message);
+        }
       }
       console.log(
         `${LOG_PREFIX} fetch 回應 (${verdict.status}/${verdict.code || 'unknown'}):`,
@@ -1929,22 +1933,45 @@ class APKTwBackground {
 
     if (await this.isTodaySigned()) {
       // storage 顯示已簽到，仍向網站驗證真實狀態（避免舊版誤標）
-      const verify = await this.fetchCheckSignIn();
+      const verify = await this.fetchCheckSignIn({ recordSiteChange: false });
       if (verify.status === 'signed' || verify.status === 'success') {
         result =
           verify.status === 'success'
             ? { success: true, message: '簽到成功', verified: true }
             : { success: true, alreadySigned: true, message: '今日已簽到', verified: true };
-      } else if (verify.status === 'network' || verify.status === 'unknown') {
+      } else if (verify.status === 'network') {
         result = {
           success: false,
-          network: verify.status === 'network',
+          network: true,
           errorCode: verify.code || verify.status,
-          error:
-            verify.status === 'network'
-              ? '無法連線至 APK.TW 驗證簽到狀態，請稍後再試'
-              : 'APK.TW 回應無法判定簽到狀態，請稍後再試'
+          error: '無法連線至 APK.TW 驗證簽到狀態，請稍後再試',
+          responseLength: verify.responseLength ?? null,
+          responseSnippet: verify.snippet || undefined
         };
+      } else if (verify.status === 'unknown') {
+        const probe = await this.probeSignInState();
+        await this.debugLog('signin', `verify-existing status=unknown probe=${probe}`, {
+          code: verify.code || null,
+          responseLength: verify.responseLength ?? null,
+          responseSnippet: verify.snippet || null
+        });
+        if (probe === 'not_signed') {
+          console.warn(`${LOG_PREFIX} storage 標記已簽到但頁面顯示未簽到，清除標記重新簽到`);
+          await ext.storage.local.remove(STORAGE_KEYS.SIGNED_TODAY);
+        } else {
+          // Endpoint returned an empty/unknown body (common when already signed),
+          // but the forum page confirms signed (or is inconclusive). Keep the local
+          // signed state instead of failing and scheduling pointless retries.
+          if (probe === 'signed') await this.resetSiteChangeState();
+          result = {
+            success: true,
+            alreadySigned: true,
+            message: '今日已簽到',
+            verified: probe === 'signed' ? true : null,
+            responseLength: verify.responseLength ?? null,
+            responseSnippet: verify.snippet || undefined
+          };
+        }
       } else {
         console.warn(
           `${LOG_PREFIX} storage 標記已簽到但驗證失敗 (${verify.status}/${verify.code})，清除標記重新簽到`
@@ -2022,7 +2049,12 @@ class APKTwBackground {
     if (result.success) {
       await this.clearRetry();
     } else if (RETRYABLE_TRIGGERS.includes(trigger)) {
-      await this.scheduleRetry(trigger, result);
+      const siteChange = await this.getSiteChangeState();
+      if (siteChange?.detected) {
+        await this.clearRetry();
+      } else {
+        await this.scheduleRetry(trigger, result);
+      }
     }
 
     await this.updateBadge();

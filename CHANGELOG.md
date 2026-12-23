@@ -3,6 +3,17 @@
 所有重要變更都記錄於此檔案。格式參考 [Keep a Changelog](https://keepachangelog.com/zh-TW/1.1.0/)，
 版本號遵循 [Semantic Versioning](https://semver.org/lang/zh-TW/)。
 
+## [2.1.3] - 2026-12-24
+
+### Fixed
+
+- 修正「已簽到後的每日驗證」在簽到端點回傳空內容／未知回應時誤判失敗並累積網站改版保護：
+  - 已簽到狀態下 `fetchCheckSignIn({ recordSiteChange: false })` 不再記錄網站改版訊號；若端點回應 `unknown`，改以 `forum.php` 頁面狀態確認。
+  - 頁面確認為已簽到或無法判定時，保留「今日已簽到」成功狀態，不再安排無意義重試；頁面明確顯示未簽到時才清除本地標記重新簽到。
+  - 重試前檢查網站改版保護是否已觸發；已觸發時清除重試狀態與鬧鐘，不再於保護後重新排程重試。
+  - 手動「解除網站改版保護」時同步清除殘留的重試狀態、每週重試狀態與鬧鐘。
+- Debug 日誌新增 `verify-existing` 記錄（含 `probe`、`responseLength`、`responseSnippet`），可區分端點空回應與頁面狀態。
+
 ## [2.1.2] - 2026-12-23
 
 ### Fixed
@@ -193,6 +204,7 @@
 - 修正「今日已簽到」早退時跳過每週積分領取的問題。
 - 所有背景請求加上逾時與重試。
 
+[2.1.3]: https://github.com/js0935/APK_TW_SignIn_Extension/compare/v2.1.2...v2.1.3
 [2.1.2]: https://github.com/js0935/APK_TW_SignIn_Extension/compare/v2.1.1...v2.1.2
 [2.1.1]: https://github.com/js0935/APK_TW_SignIn_Extension/compare/v2.1.0...v2.1.1
 [2.1.0]: https://github.com/js0935/APK_TW_SignIn_Extension/compare/v2.0.0...v2.1.0

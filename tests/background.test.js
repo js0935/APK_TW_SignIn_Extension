@@ -1047,6 +1047,80 @@ test('concurrent menu synchronization never creates duplicate context menu items
   );
 });
 
+test('already-signed auto verification succeeds when endpoint returns unknown and page is signed', async () => {
+  const { getTaipeiDateKey } = await import('../lib/time.js');
+  const stub = createChromeStub({
+    cookies: [AUTH_COOKIE],
+    sync: {
+      notifications: false,
+      weeklyTaskEnabled: false,
+      retryOnFailure: true,
+      retryCutoffEnabled: false,
+      debugMode: true
+    },
+    local: { apk_tw_signed_today: getTaipeiDateKey() }
+  });
+  globalThis.fetch = async (url) => {
+    if (String(url).includes('plugin.php')) return jsonResponse('');
+    return jsonResponse(
+      '<input name="formhash" value="deadbeef"><a href="member.php?mod=logging&action=logout&formhash=deadbeef">登出</a><div>forum</div>'
+    );
+  };
+  await loadBackground(stub);
+  await stub.listeners.alarm[0]({ name: 'dailySignIn' });
+  assert.equal(stub.localStore.apk_tw_last_result.success, true);
+  assert.equal(stub.localStore.apk_tw_last_result.alreadySigned, undefined);
+  assert.equal(stub.localStore.apk_tw_site_change_state, undefined);
+  assert.equal(stub.alarms.has('retrySignIn'), false);
+  const debugLogs = await sendMessage(stub, { action: 'getDebugLogs' });
+  assert.ok(debugLogs.some((entry) => entry.message.includes('verify-existing')));
+});
+
+test('already-signed verification with a visible button clears local state and signs in again', async () => {
+  const { getTaipeiDateKey } = await import('../lib/time.js');
+  const stub = createChromeStub({
+    cookies: [AUTH_COOKIE],
+    sync: { notifications: false, weeklyTaskEnabled: false },
+    local: { apk_tw_signed_today: getTaipeiDateKey() }
+  });
+  let pluginCalls = 0;
+  globalThis.fetch = async (url) => {
+    if (String(url).includes('plugin.php')) {
+      pluginCalls += 1;
+      return jsonResponse(pluginCalls === 1 ? '' : '{"message":"簽到成功"}');
+    }
+    return jsonResponse(
+      '<input name="formhash" value="deadbeef"><a id="my_amupper" class="amupper">簽到</a>'
+    );
+  };
+  await loadBackground(stub);
+  const result = await sendMessage(stub, { action: 'manualSignIn' });
+  assert.equal(result.success, true);
+  assert.equal(pluginCalls, 3);
+  assert.equal(typeof stub.localStore.apk_tw_signed_today, 'string');
+  assert.equal(stub.localStore.apk_tw_last_result.success, true);
+});
+
+test('clearing site change guard also clears stale retry state and alarms', async () => {
+  const stub = createChromeStub({
+    cookies: [AUTH_COOKIE],
+    sync: { notifications: false, weeklyTaskEnabled: false },
+    local: {
+      apk_tw_site_change_state: { count: 3, detected: true, reason: 'unknown' },
+      apk_tw_retry_state: { attempts: 1, date: '2026-12-24' },
+      apk_tw_next_retry: Date.now() + 60000
+    }
+  });
+  stub.alarms.set('retrySignIn', { name: 'retrySignIn', scheduledTime: Date.now() + 60000 });
+  await loadBackground(stub);
+  const cleared = await sendMessage(stub, { action: 'clearSiteChangeGuard' });
+  assert.equal(cleared.success, true);
+  assert.equal(stub.localStore.apk_tw_site_change_state, undefined);
+  assert.equal(stub.localStore.apk_tw_retry_state, undefined);
+  assert.equal(stub.localStore.apk_tw_next_retry, undefined);
+  assert.equal(stub.alarms.has('retrySignIn'), false);
+});
+
 test('unknown endpoint response falls back to forum page signed state', async () => {
   const stub = createChromeStub({
     cookies: [AUTH_COOKIE],
