@@ -1,322 +1,915 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-TW">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>APK.TW 自動簽到</title>
     <style>
-        body {
-            width: 350px;
-            min-height: 400px;
-            margin: 0;
-            padding: 20px;
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: #333;
-        }
+      :root {
+        --bg-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        --card-bg: #ffffff;
+        --card-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        --text: #333333;
+        --text-muted: #666666;
+        --border: #dddddd;
+        --input-bg: #ffffff;
+        --log-bg: #f8f9fa;
+        --log-error-bg: #f8d7da;
+        --log-error-text: #721c24;
+        --primary: #007bff;
+        --primary-hover: #0056b3;
+        --secondary: #6c757d;
+        --secondary-hover: #545b62;
+        --success-bg: #d4edda;
+        --success-text: #155724;
+        --error-bg: #f8d7da;
+        --error-text: #721c24;
+        --warning-bg: #fff3cd;
+        --warning-text: #856404;
+        --info-bg: #d1ecf1;
+        --info-text: #0c5460;
+      }
 
-        .header {
-            text-align: center;
-            margin-bottom: 20px;
-            color: white;
-        }
+      :root[data-theme='dark'] {
+        --bg-gradient: linear-gradient(135deg, #1f2937 0%, #312e81 100%);
+        --card-bg: #1e1e2e;
+        --card-shadow: 0 4px 15px rgba(0, 0, 0, 0.4);
+        --text: #e5e7eb;
+        --text-muted: #9ca3af;
+        --border: #374151;
+        --input-bg: #111827;
+        --log-bg: #111827;
+        --log-error-bg: #4b1d24;
+        --log-error-text: #fecaca;
+        --primary: #3b82f6;
+        --primary-hover: #2563eb;
+        --secondary: #4b5563;
+        --secondary-hover: #6b7280;
+        --success-bg: #14532d;
+        --success-text: #bbf7d0;
+        --error-bg: #7f1d1d;
+        --error-text: #fecaca;
+        --warning-bg: #78350f;
+        --warning-text: #fde68a;
+        --info-bg: #164e63;
+        --info-text: #a5f3fc;
+      }
 
-        .header h1 {
-            margin: 0;
-            font-size: 20px;
-            font-weight: 600;
-        }
+      :root[data-theme='dark'] body {
+        background: var(--bg-gradient);
+      }
 
-        .header p {
-            margin: 5px 0 0 0;
-            font-size: 14px;
-            opacity: 0.9;
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important;
+          scroll-behavior: auto !important;
         }
+      }
 
-        .status-card {
-            background: white;
-            border-radius: 12px;
-            padding: 15px;
-            margin-bottom: 15px;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
-        }
+      * {
+        box-sizing: border-box;
+      }
 
-        .status-item {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 10px;
-        }
+      body {
+        width: 360px;
+        min-height: 420px;
+        margin: 0;
+        padding: 18px;
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans TC', sans-serif;
+        background: var(--bg-gradient);
+        color: var(--text);
+      }
 
-        .status-item:last-child {
-            margin-bottom: 0;
-        }
+      .header {
+        text-align: center;
+        margin-bottom: 16px;
+        color: white;
+      }
 
-        .status-label {
-            font-weight: 500;
-            color: #666;
-        }
+      .header h1 {
+        margin: 0;
+        font-size: 20px;
+        font-weight: 600;
+      }
 
-        .status-value {
-            font-weight: 600;
-            padding: 4px 8px;
-            border-radius: 4px;
-            font-size: 12px;
-        }
+      .header p {
+        margin: 5px 0 0 0;
+        font-size: 13px;
+        opacity: 0.9;
+      }
 
-        .status-success {
-            background: #d4edda;
-            color: #155724;
-        }
+      .status-card,
+      .settings,
+      .advanced,
+      .stats,
+      .data-tools,
+      .logs {
+        background: var(--card-bg);
+        border-radius: 12px;
+        padding: 14px;
+        margin-bottom: 12px;
+        box-shadow: var(--card-shadow);
+      }
 
-        .status-error {
-            background: #f8d7da;
-            color: #721c24;
-        }
+      .status-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 9px;
+        gap: 8px;
+      }
 
-        .status-warning {
-            background: #fff3cd;
-            color: #856404;
-        }
+      .permission-banner {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        background: var(--warning-bg);
+        color: var(--warning-text);
+        border-radius: 10px;
+        padding: 12px;
+        margin-bottom: 12px;
+        font-size: 13px;
+      }
 
-        .status-info {
-            background: #d1ecf1;
-            color: #0c5460;
-        }
+      .permission-banner .btn {
+        padding: 7px 10px;
+        font-size: 12px;
+        margin-bottom: 0;
+      }
 
-        .btn {
-            width: 100%;
-            padding: 12px;
-            border: none;
-            border-radius: 8px;
-            font-size: 14px;
-            font-weight: 600;
-            cursor: pointer;
-            transition: all 0.3s ease;
-            margin-bottom: 10px;
-        }
+      .status-item:last-child {
+        margin-bottom: 0;
+      }
 
-        .btn-primary {
-            background: #007bff;
-            color: white;
-        }
+      .status-label {
+        font-weight: 500;
+        color: var(--text-muted);
+        font-size: 13px;
+        white-space: nowrap;
+      }
 
-        .btn-primary:hover {
-            background: #0056b3;
-            transform: translateY(-1px);
-        }
+      .status-value {
+        font-weight: 600;
+        padding: 3px 8px;
+        border-radius: 4px;
+        font-size: 12px;
+        text-align: right;
+      }
 
-        .btn-secondary {
-            background: #6c757d;
-            color: white;
-        }
+      .status-success {
+        background: var(--success-bg);
+        color: var(--success-text);
+      }
+      .status-error {
+        background: var(--error-bg);
+        color: var(--error-text);
+      }
+      .status-warning {
+        background: var(--warning-bg);
+        color: var(--warning-text);
+      }
+      .status-info {
+        background: var(--info-bg);
+        color: var(--info-text);
+      }
 
-        .btn-secondary:hover {
-            background: #545b62;
-        }
+      .status-value[role='button'] {
+        cursor: pointer;
+        text-decoration: underline;
+      }
 
-        .btn:disabled {
-            opacity: 0.6;
-            cursor: not-allowed;
-            transform: none;
-        }
+      .btn {
+        width: 100%;
+        padding: 11px;
+        border: none;
+        border-radius: 8px;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        transition:
+          background-color 0.2s ease,
+          transform 0.2s ease;
+        margin-bottom: 8px;
+        color: white;
+      }
 
-        .settings {
-            background: white;
-            border-radius: 12px;
-            padding: 15px;
-            margin-bottom: 15px;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
-        }
+      .btn:last-child {
+        margin-bottom: 0;
+      }
 
-        .settings h3 {
-            margin: 0 0 15px 0;
-            font-size: 16px;
-            color: #333;
-        }
+      .btn-primary {
+        background: var(--primary);
+      }
+      .btn-primary:hover:not(:disabled) {
+        background: var(--primary-hover);
+        transform: translateY(-1px);
+      }
+      .btn-secondary {
+        background: var(--secondary);
+      }
+      .btn-secondary:hover:not(:disabled) {
+        background: var(--secondary-hover);
+      }
 
-        .setting-item {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 12px;
-        }
+      .btn:disabled {
+        opacity: 0.55;
+        cursor: not-allowed;
+        transform: none;
+      }
 
-        .setting-item:last-child {
-            margin-bottom: 0;
-        }
+      .btn:focus-visible,
+      .link-btn:focus-visible,
+      input:focus-visible,
+      summary:focus-visible,
+      .status-value[role='button']:focus-visible {
+        outline: 2px solid var(--primary);
+        outline-offset: 2px;
+      }
 
-        .setting-label {
-            font-size: 14px;
-            color: #666;
-        }
+      .actions {
+        margin-bottom: 12px;
+      }
 
-        .toggle-switch {
-            position: relative;
-            width: 44px;
-            height: 24px;
-        }
+      section h3,
+      .logs h3 {
+        margin: 0 0 12px 0;
+        font-size: 15px;
+        color: var(--text);
+      }
 
-        .toggle-switch input {
-            opacity: 0;
-            width: 0;
-            height: 0;
-        }
+      .setting-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 10px;
+        gap: 10px;
+        font-size: 13px;
+        color: var(--text-muted);
+      }
 
-        .toggle-slider {
-            position: absolute;
-            cursor: pointer;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            background-color: #ccc;
-            transition: .4s;
-            border-radius: 24px;
-        }
+      .setting-item:last-child {
+        margin-bottom: 0;
+      }
 
-        .toggle-slider:before {
-            position: absolute;
-            content: "";
-            height: 18px;
-            width: 18px;
-            left: 3px;
-            bottom: 3px;
-            background-color: white;
-            transition: .4s;
-            border-radius: 50%;
-        }
+      .setting-item input[type='number'],
+      .setting-item input[type='text'],
+      .setting-item input[type='time'],
+      .setting-item select {
+        width: 90px;
+        padding: 5px 8px;
+        border: 1px solid var(--border);
+        border-radius: 4px;
+        font-size: 13px;
+        background: var(--input-bg);
+        color: var(--text);
+      }
 
-        input:checked + .toggle-slider {
-            background-color: #007bff;
-        }
+      .setting-item select.wide-select {
+        width: 132px;
+      }
 
-        input:checked + .toggle-slider:before {
-            transform: translateX(20px);
-        }
+      .toggle-switch {
+        position: relative;
+        width: 44px;
+        height: 24px;
+        flex: 0 0 auto;
+      }
 
-        .time-input {
-            padding: 6px 10px;
-            border: 1px solid #ddd;
-            border-radius: 4px;
-            font-size: 14px;
-        }
+      .toggle-switch input {
+        position: absolute;
+        opacity: 0;
+        width: 24px;
+        height: 24px;
+        margin: 0;
+        cursor: pointer;
+      }
 
-        .logs {
-            background: white;
-            border-radius: 12px;
-            padding: 15px;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
-            max-height: 150px;
-            overflow-y: auto;
-        }
+      .toggle-slider {
+        position: absolute;
+        cursor: pointer;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background-color: #9ca3af;
+        transition: 0.3s;
+        border-radius: 24px;
+        pointer-events: none;
+      }
 
-        .logs h3 {
-            margin: 0 0 10px 0;
-            font-size: 16px;
-            color: #333;
-        }
+      .toggle-slider:before {
+        position: absolute;
+        content: '';
+        height: 18px;
+        width: 18px;
+        left: 3px;
+        bottom: 3px;
+        background-color: white;
+        transition: 0.3s;
+        border-radius: 50%;
+      }
 
-        .log-item {
-            font-size: 12px;
-            color: #666;
-            margin-bottom: 5px;
-            padding: 5px;
-            background: #f8f9fa;
-            border-radius: 4px;
-        }
+      input:checked + .toggle-slider {
+        background-color: var(--primary);
+      }
 
-        .log-time {
-            font-weight: 600;
-            color: #007bff;
-        }
+      input:checked + .toggle-slider:before {
+        transform: translateX(20px);
+      }
 
-        .loading {
-            display: inline-block;
-            width: 16px;
-            height: 16px;
-            border: 2px solid #f3f3f3;
-            border-top: 2px solid #007bff;
-            border-radius: 50%;
-            animation: spin 1s linear infinite;
-            margin-left: 10px;
-        }
+      input:focus-visible + .toggle-slider {
+        outline: 2px solid var(--primary);
+        outline-offset: 2px;
+      }
 
-        @keyframes spin {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
-        }
+      details.advanced summary {
+        cursor: pointer;
+        font-size: 15px;
+        font-weight: 600;
+        list-style: none;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
 
-        .hidden {
-            display: none;
+      details.advanced summary::after {
+        content: '▾';
+        font-size: 12px;
+        transition: transform 0.2s ease;
+      }
+
+      details.advanced[open] summary::after {
+        transform: rotate(180deg);
+      }
+
+      details.advanced[open] summary {
+        margin-bottom: 12px;
+      }
+
+      .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+        text-align: center;
+      }
+
+      .stat-box {
+        background: var(--log-bg);
+        border-radius: 8px;
+        padding: 8px 4px;
+      }
+
+      .stat-value {
+        display: block;
+        font-size: 18px;
+        font-weight: 700;
+        color: var(--text);
+      }
+
+      .stat-label {
+        display: block;
+        font-size: 11px;
+        color: var(--text-muted);
+        margin-top: 2px;
+      }
+
+      .data-buttons {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+      }
+
+      .data-buttons .btn {
+        padding: 8px 4px;
+        font-size: 12px;
+        margin-bottom: 0;
+      }
+
+      .backup-import-mode {
+        margin-bottom: 8px;
+      }
+
+      .backup-info {
+        margin-top: 8px;
+        font-size: 11px;
+        color: var(--text-muted);
+        text-align: center;
+      }
+
+      #clear-site-guard {
+        margin-top: 10px;
+      }
+
+      .logs {
+        max-height: 180px;
+        overflow-y: auto;
+      }
+
+      .logs-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 10px;
+      }
+
+      .logs-header h3 {
+        margin: 0;
+      }
+
+      .logs-filters {
+        display: flex;
+        gap: 6px;
+        margin-bottom: 8px;
+      }
+
+      .logs-filters select,
+      .logs-filters input {
+        padding: 4px 6px;
+        border: 1px solid var(--border);
+        border-radius: 4px;
+        font-size: 12px;
+        background: var(--input-bg);
+        color: var(--text);
+      }
+
+      .logs-filters input {
+        flex: 1;
+        min-width: 0;
+      }
+
+      .link-btn {
+        border: none;
+        background: none;
+        color: var(--primary);
+        font-size: 12px;
+        cursor: pointer;
+        padding: 2px 4px;
+      }
+
+      .link-btn:hover {
+        text-decoration: underline;
+      }
+
+      .log-item {
+        font-size: 12px;
+        color: var(--text-muted);
+        margin-bottom: 5px;
+        padding: 5px;
+        background: var(--log-bg);
+        border-radius: 4px;
+        word-break: break-word;
+      }
+
+      .log-time {
+        font-weight: 600;
+        color: var(--primary);
+        margin-right: 4px;
+      }
+
+      .log-item-error {
+        background: var(--log-error-bg);
+        color: var(--log-error-text);
+      }
+
+      .loading {
+        display: inline-block;
+        width: 14px;
+        height: 14px;
+        border: 2px solid rgba(255, 255, 255, 0.4);
+        border-top: 2px solid #ffffff;
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+        margin-left: 8px;
+        vertical-align: middle;
+      }
+
+      @keyframes spin {
+        0% {
+          transform: rotate(0deg);
         }
+        100% {
+          transform: rotate(360deg);
+        }
+      }
+
+      .hidden {
+        display: none !important;
+      }
+
+      .toast {
+        position: fixed;
+        top: 16px;
+        left: 50%;
+        transform: translateX(-50%);
+        max-width: 320px;
+        padding: 10px 16px;
+        border-radius: 8px;
+        font-size: 13px;
+        font-weight: 500;
+        z-index: 10000;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.25);
+        animation: slideDown 0.3s ease;
+        text-align: center;
+      }
+
+      .toast-success {
+        background: var(--success-bg);
+        color: var(--success-text);
+      }
+      .toast-error {
+        background: var(--error-bg);
+        color: var(--error-text);
+      }
+
+      @keyframes slideDown {
+        from {
+          opacity: 0;
+          transform: translate(-50%, -20px);
+        }
+        to {
+          opacity: 1;
+          transform: translate(-50%, 0);
+        }
+      }
+
+      @keyframes slideUp {
+        from {
+          opacity: 1;
+          transform: translate(-50%, 0);
+        }
+        to {
+          opacity: 0;
+          transform: translate(-50%, -20px);
+        }
+      }
     </style>
-</head>
-<body>
-    <div class="header">
-        <h1>🤖 APK.TW 自動簽到</h1>
-        <p>自動化每日簽到工具</p>
-    </div>
+  </head>
+  <body>
+    <header class="header">
+      <h1 data-i18n="popupHeading">🤖 APK.TW 自動簽到</h1>
+      <p data-i18n="popupSubtitle">自動化每日簽到工具</p>
+    </header>
 
-    <div class="status-card">
+    <main>
+      <section class="status-card" aria-label="狀態">
         <div class="status-item">
-            <span class="status-label">登入狀態:</span>
-            <span id="login-status" class="status-value status-info">檢查中...</span>
+          <span class="status-label" data-i18n="statusLogin">登入狀態</span>
+          <span id="login-status" class="status-value status-info" role="status">檢查中...</span>
         </div>
         <div class="status-item">
-            <span class="status-label">簽到狀態:</span>
-            <span id="signin-status" class="status-value status-info">檢查中...</span>
+          <span class="status-label" data-i18n="statusSignin">簽到狀態</span>
+          <span id="signin-status" class="status-value status-info">檢查中...</span>
         </div>
         <div class="status-item">
-            <span class="status-label">每週積分:</span>
-            <span id="weekly-status" class="status-value status-info">檢查中...</span>
+          <span class="status-label" data-i18n="statusWeekly">每週積分</span>
+          <span id="weekly-status" class="status-value status-info">檢查中...</span>
         </div>
         <div class="status-item">
-            <span class="status-label">最後簽到:</span>
-            <span id="last-signin" class="status-value status-info">-</span>
+          <span class="status-label" data-i18n="statusLastSignin">最後簽到</span>
+          <span id="last-signin" class="status-value status-info">-</span>
         </div>
-    </div>
+        <div class="status-item">
+          <span class="status-label" data-i18n="statusNextSignin">下次自動簽到</span>
+          <span id="next-signin" class="status-value status-info">-</span>
+        </div>
+        <div class="status-item hidden" id="retry-row">
+          <span class="status-label" data-i18n="statusNextRetry">下次自動重試</span>
+          <span id="next-retry" class="status-value status-warning">-</span>
+        </div>
+        <div class="status-item hidden" id="reminder-row">
+          <span class="status-label" data-i18n="statusNextReminder">下次未簽到提醒</span>
+          <span id="next-reminder" class="status-value status-info">-</span>
+        </div>
+        <div class="status-item hidden" id="weekly-task-row">
+          <span class="status-label" data-i18n="statusNextWeeklyTask">下次每週任務</span>
+          <span id="next-weekly-task" class="status-value status-info">-</span>
+        </div>
+        <div class="status-item hidden" id="weekly-retry-row">
+          <span class="status-label" data-i18n="statusNextWeeklyRetry">下次每週任務重試</span>
+          <span id="next-weekly-retry" class="status-value status-warning">-</span>
+        </div>
+        <div class="status-item hidden" id="site-change-row">
+          <span class="status-label" data-i18n="statusSiteChanged">網站改版保護</span>
+          <span id="site-change-status" class="status-value status-error">已暫停自動簽到</span>
+        </div>
+      </section>
 
-     <div class="actions">
-         <button id="check-status" class="btn btn-primary">檢查狀態</button>
-         <button id="manual-signin" class="btn btn-primary">手動簽到</button>
-         <button id="claim-weekly" class="btn btn-secondary">領取每週積分</button>
-         <button id="test-auto-signin" class="btn btn-secondary">測試自動簽到</button>
-         <button id="open-apk" class="btn btn-secondary">打開 APK.TW</button>
-     </div>
+      <section id="permission-banner" class="permission-banner hidden" role="alert">
+        <span id="permission-message"></span>
+        <button
+          id="grant-permissions"
+          class="btn btn-secondary"
+          type="button"
+          data-i18n="btnGrantPermissions"
+        >
+          授予權限
+        </button>
+      </section>
 
-    <div class="settings">
-        <h3>⚙️ 設置</h3>
+      <section class="stats" aria-label="簽到統計">
+        <div class="stats-grid">
+          <div class="stat-box">
+            <span id="stat-streak" class="stat-value">0</span>
+            <span class="stat-label" data-i18n="statStreak">連續天數</span>
+          </div>
+          <div class="stat-box">
+            <span id="stat-month" class="stat-value">0</span>
+            <span class="stat-label" data-i18n="statMonth">本月簽到</span>
+          </div>
+          <div class="stat-box">
+            <span id="stat-total" class="stat-value">0</span>
+            <span class="stat-label" data-i18n="statTotal">累計天數</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="actions" aria-label="操作">
+        <button id="check-status" class="btn btn-primary" type="button" data-i18n="btnCheckStatus">
+          檢查狀態
+        </button>
+        <button id="manual-signin" class="btn btn-primary" type="button" data-i18n="btnManualSignin">
+          手動簽到
+        </button>
+        <button id="claim-weekly" class="btn btn-secondary" type="button" data-i18n="btnClaimWeekly">
+          領取每週積分
+        </button>
+        <button id="open-apk" class="btn btn-secondary" type="button" data-i18n="btnOpenApk">
+          打開 APK.TW
+        </button>
+        <button id="open-options" class="btn btn-secondary" type="button" data-i18n="btnOpenOptions">
+          開啟完整設定
+        </button>
+      </section>
+
+      <section class="settings" aria-label="基本設定">
+        <h3 data-i18n="settingsTitle">⚙️ 設定</h3>
         <div class="setting-item">
-            <span class="setting-label">自動簽到</span>
-            <label class="toggle-switch">
-                <input type="checkbox" id="auto-signin">
-                <span class="toggle-slider"></span>
-            </label>
+          <label class="setting-label" for="auto-signin" data-i18n="labelAutoSignin">自動簽到</label>
+          <label class="toggle-switch">
+            <input type="checkbox" id="auto-signin" aria-label="自動簽到" />
+            <span class="toggle-slider"></span>
+          </label>
         </div>
         <div class="setting-item">
-            <span class="setting-label">簽到時間</span>
-            <input type="time" id="signin-time" class="time-input" value="00:03">
+          <label class="setting-label" for="signin-time" data-i18n="labelSigninTime">簽到時間</label>
+          <input type="time" id="signin-time" class="time-input" value="00:03" aria-label="簽到時間" />
         </div>
         <div class="setting-item">
-            <span class="setting-label">通知提醒</span>
-            <label class="toggle-switch">
-                <input type="checkbox" id="notifications">
-                <span class="toggle-slider"></span>
-            </label>
+          <label class="setting-label" for="use-taipei-time" data-i18n="labelUseTaipeiTime"
+            >使用台北時間（Asia/Taipei）</label
+          >
+          <label class="toggle-switch">
+            <input type="checkbox" id="use-taipei-time" aria-label="使用台北時間" />
+            <span class="toggle-slider"></span>
+          </label>
         </div>
-    </div>
+        <div class="setting-item">
+          <label class="setting-label" for="notifications" data-i18n="labelNotifications">通知提醒</label>
+          <label class="toggle-switch">
+            <input type="checkbox" id="notifications" aria-label="通知提醒" />
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+        <div class="setting-item">
+          <label class="setting-label" for="reminder-enabled" data-i18n="labelReminderEnabled"
+            >未簽到提醒</label
+          >
+          <label class="toggle-switch">
+            <input type="checkbox" id="reminder-enabled" aria-label="未簽到提醒" />
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+        <div class="setting-item">
+          <label class="setting-label" for="reminder-time" data-i18n="labelReminderTime">提醒時間</label>
+          <input type="time" id="reminder-time" value="22:00" />
+        </div>
+        <div class="setting-item">
+          <label class="setting-label" for="theme" data-i18n="labelTheme">外觀主題</label>
+          <select id="theme" class="wide-select">
+            <option value="system" data-i18n="themeSystem">跟隨系統</option>
+            <option value="light" data-i18n="themeLight">淺色</option>
+            <option value="dark" data-i18n="themeDark">深色</option>
+          </select>
+        </div>
+      </section>
 
-    <div class="logs">
-        <h3>📋 簽到日誌</h3>
-        <div id="logs-container">
-            <div class="log-item">
-                <span class="log-time">--:--</span>
-                載入中...
-            </div>
+      <details class="advanced">
+        <summary data-i18n="advancedTitle">🛠️ 進階設定</summary>
+        <div class="setting-item">
+          <label class="setting-label" for="retry-on-failure" data-i18n="labelRetryOnFailure"
+            >失敗自動重試</label
+          >
+          <label class="toggle-switch">
+            <input type="checkbox" id="retry-on-failure" aria-label="失敗自動重試" />
+            <span class="toggle-slider"></span>
+          </label>
         </div>
-    </div>
+        <div class="setting-item">
+          <label class="setting-label" for="retry-interval" data-i18n="labelRetryInterval"
+            >重試間隔（分鐘）</label
+          >
+          <input type="number" id="retry-interval" min="5" max="180" step="5" value="30" />
+        </div>
+        <div class="setting-item">
+          <label class="setting-label" for="retry-max-attempts" data-i18n="labelRetryMaxAttempts"
+            >每日重試上限</label
+          >
+          <input type="number" id="retry-max-attempts" min="1" max="10" step="1" value="3" />
+        </div>
+        <div class="setting-item">
+          <label class="setting-label" for="retry-backoff" data-i18n="labelRetryBackoff">指數退避重試</label>
+          <label class="toggle-switch">
+            <input type="checkbox" id="retry-backoff" aria-label="指數退避重試" />
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+        <div class="setting-item">
+          <label class="setting-label" for="retry-cutoff-enabled" data-i18n="labelRetryCutoffEnabled"
+            >當日重試截止</label
+          >
+          <label class="toggle-switch">
+            <input type="checkbox" id="retry-cutoff-enabled" aria-label="當日重試截止" />
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+        <div class="setting-item">
+          <label class="setting-label" for="retry-cutoff-time" data-i18n="labelRetryCutoffTime"
+            >重試截止時間</label
+          >
+          <input type="time" id="retry-cutoff-time" value="23:30" />
+        </div>
+        <div class="setting-item">
+          <label class="setting-label" for="random-delay" data-i18n="labelRandomDelay"
+            >隨機延遲（分鐘）</label
+          >
+          <input type="number" id="random-delay" min="0" max="60" step="1" value="0" />
+        </div>
+        <div class="setting-item">
+          <label class="setting-label" for="weekly-enabled" data-i18n="labelWeeklyEnabled"
+            >自動領取每週積分</label
+          >
+          <label class="toggle-switch">
+            <input type="checkbox" id="weekly-enabled" aria-label="自動領取每週積分" />
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+        <div class="setting-item">
+          <label class="setting-label" for="weekly-task-id" data-i18n="labelWeeklyTaskId">每週任務 ID</label>
+          <input
+            type="text"
+            id="weekly-task-id"
+            inputmode="numeric"
+            pattern="[0-9]*"
+            maxlength="6"
+            value="7"
+            aria-label="每週任務 ID"
+          />
+        </div>
+        <div class="setting-item">
+          <label class="setting-label" for="weekly-task-time" data-i18n="labelWeeklyTaskTime"
+            >每週任務時間（週一）</label
+          >
+          <input type="time" id="weekly-task-time" value="00:10" />
+        </div>
+        <div class="setting-item">
+          <label class="setting-label" for="quiet-hours-enabled" data-i18n="labelQuietHoursEnabled"
+            >勿擾時段</label
+          >
+          <label class="toggle-switch">
+            <input type="checkbox" id="quiet-hours-enabled" aria-label="勿擾時段" />
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+        <div class="setting-item">
+          <label class="setting-label" for="quiet-hours-start" data-i18n="labelQuietHoursStart"
+            >勿擾開始時間</label
+          >
+          <input type="time" id="quiet-hours-start" value="23:00" />
+        </div>
+        <div class="setting-item">
+          <label class="setting-label" for="quiet-hours-end" data-i18n="labelQuietHoursEnd"
+            >勿擾結束時間</label
+          >
+          <input type="time" id="quiet-hours-end" value="08:00" />
+        </div>
+        <div class="setting-item">
+          <label class="setting-label" for="log-retention-count" data-i18n="labelLogRetentionCount"
+            >日誌保留筆數</label
+          >
+          <input type="number" id="log-retention-count" min="10" max="500" step="10" value="50" />
+        </div>
+        <div class="setting-item">
+          <label class="setting-label" for="history-retention-days" data-i18n="labelHistoryRetentionDays"
+            >歷史保留天數</label
+          >
+          <input type="number" id="history-retention-days" min="30" max="1095" step="30" value="180" />
+        </div>
+        <div class="setting-item">
+          <label class="setting-label" for="auto-backup-enabled" data-i18n="labelAutoBackupEnabled"
+            >每週自動備份</label
+          >
+          <label class="toggle-switch">
+            <input type="checkbox" id="auto-backup-enabled" aria-label="每週自動備份" />
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+        <div class="setting-item">
+          <label class="setting-label" for="site-change-guard-enabled" data-i18n="labelSiteChangeGuardEnabled"
+            >網站改版保護</label
+          >
+          <label class="toggle-switch">
+            <input type="checkbox" id="site-change-guard-enabled" aria-label="網站改版保護" />
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+        <div class="setting-item">
+          <label class="setting-label" for="content-script" data-i18n="labelContentScript"
+            >瀏覽時自動補簽</label
+          >
+          <label class="toggle-switch">
+            <input type="checkbox" id="content-script" aria-label="瀏覽時自動補簽" />
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+        <div class="setting-item">
+          <label class="setting-label" for="content-script-scope" data-i18n="labelContentScriptScope"
+            >內容腳本觸發範圍</label
+          >
+          <select id="content-script-scope" class="wide-select">
+            <option value="all" data-i18n="scopeAllPages">所有 APK.TW 頁面</option>
+            <option value="forum" data-i18n="scopeForumOnly">僅 forum.php</option>
+          </select>
+        </div>
+        <button id="clear-site-guard" class="btn btn-secondary" type="button" data-i18n="btnClearSiteGuard">
+          解除網站改版保護
+        </button>
+      </details>
+
+      <section class="data-tools" aria-label="資料工具">
+        <div class="setting-item backup-import-mode">
+          <label class="setting-label" for="import-mode" data-i18n="labelImportMode">匯入模式</label>
+          <select id="import-mode" class="wide-select">
+            <option value="replace" data-i18n="importModeReplace">覆蓋現有資料</option>
+            <option value="merge" data-i18n="importModeMerge">合併現有資料</option>
+          </select>
+        </div>
+        <div class="data-buttons">
+          <button id="export-data" class="btn btn-secondary" type="button" data-i18n="btnExportData">
+            匯出資料
+          </button>
+          <button id="import-data" class="btn btn-secondary" type="button" data-i18n="btnImportData">
+            匯入資料
+          </button>
+          <button
+            id="copy-diagnostics"
+            class="btn btn-secondary"
+            type="button"
+            data-i18n="btnCopyDiagnostics"
+          >
+            複製診斷
+          </button>
+          <button id="backup-now" class="btn btn-secondary" type="button" data-i18n="btnBackupNow">
+            立即備份
+          </button>
+          <button id="restore-backup" class="btn btn-secondary" type="button" data-i18n="btnRestoreBackup">
+            還原備份
+          </button>
+        </div>
+        <div class="backup-info" id="backup-info" data-i18n="backupInfoNone">尚無自動備份</div>
+        <input type="file" id="import-file" class="hidden" accept="application/json,.json" />
+      </section>
+
+      <section class="logs" aria-label="簽到日誌">
+        <div class="logs-header">
+          <h3 data-i18n="logsTitle">📋 簽到日誌</h3>
+          <button id="clear-logs" class="link-btn" type="button" data-i18n="btnClearLogs">清除日誌</button>
+        </div>
+        <div class="logs-filters">
+          <select id="log-filter" aria-label="日誌篩選">
+            <option value="all" data-i18n="logFilterAll">全部</option>
+            <option value="success" data-i18n="logFilterSuccess">成功</option>
+            <option value="error" data-i18n="logFilterError">失敗</option>
+          </select>
+          <input
+            type="search"
+            id="log-search"
+            data-i18n-placeholder="logSearchPlaceholder"
+            placeholder="搜尋日誌..."
+            aria-label="搜尋日誌"
+          />
+        </div>
+        <div id="logs-container" aria-live="polite">
+          <div class="log-item" data-i18n="loadingLogs">載入中...</div>
+        </div>
+      </section>
+    </main>
+
+    <div id="toast-container" aria-live="polite" aria-atomic="true"></div>
 
     <script src="popup.js"></script>
-</body>
+  </body>
 </html>

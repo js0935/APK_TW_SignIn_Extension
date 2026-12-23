@@ -1,32 +1,40 @@
 {
   "manifest_version": 3,
-  "name": "APK.TW 自動簽到",
-  "version": "1.0.7",
-  "description": "自動為 APK.TW 論壇進行每日簽到",
+  "name": "__MSG_extName__",
+  "version": "2.0.0",
+  "description": "__MSG_extDesc__",
+  "default_locale": "zh_TW",
   "author": "Extension Developer",
-  "homepage_url": "https://apk.tw",
-  
-  "permissions": [
-    "storage",
-    "activeTab",
-    "scripting",
-    "alarms",
-    "notifications",
-    "cookies"
-  ],
-  
-  "host_permissions": [
-    "https://apk.tw/*"
-  ],
-  
+  "homepage_url": "https://github.com/js0935/APK_TW_SignIn_Extension",
+
+  "permissions": ["storage", "scripting", "alarms", "notifications", "contextMenus"],
+
+  "optional_permissions": ["cookies"],
+
+  "host_permissions": ["https://apk.tw/*"],
+
+  "optional_host_permissions": ["https://*/*"],
+
+  "commands": {
+    "_execute_action": {
+      "suggested_key": { "default": "Alt+Shift+A" },
+      "description": "__MSG_cmdOpenPopup__"
+    },
+    "manual-sign-in": {
+      "suggested_key": { "default": "Alt+Shift+S" },
+      "description": "__MSG_cmdManualSignIn__"
+    }
+  },
+
   "content_security_policy": {
-    "extension_pages": "script-src 'self'; object-src 'self'; connect-src https://apk.tw;"
+    "extension_pages": "script-src 'self'; object-src 'self'; connect-src https:;"
   },
-  
+
   "background": {
-    "service_worker": "background.js"
+    "service_worker": "background.js",
+    "type": "module"
   },
-  
+
   "content_scripts": [
     {
       "matches": ["https://apk.tw/*"],
@@ -35,19 +43,25 @@
       "world": "ISOLATED"
     }
   ],
-  
+
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
+  },
+
   "action": {
     "default_popup": "popup.html",
-    "default_title": "APK.TW 自動簽到",
+    "default_title": "__MSG_extName__",
     "default_icon": {
-      "16": "icons/icon16.svg",
-      "48": "icons/icon48.svg",
-      "128": "icons/icon128.svg"
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
     }
   },
-  
+
   "icons": {
-    "16": "icons/icon16.svg",
-    "48": "icons/icon48.svg",
-    "128": "icons/icon128.svg"
-  }}
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}

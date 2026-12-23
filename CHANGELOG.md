@@ -1,0 +1,150 @@
+# Changelog
+
+所有重要變更都記錄於此檔案。格式參考 [Keep a Changelog](https://keepachangelog.com/zh-TW/1.1.0/)，
+版本號遵循 [Semantic Versioning](https://semver.org/lang/zh-TW/)。
+
+## [2.0.0] - 2026-12-23
+
+### Added
+
+- Playwright E2E 測試（`tests/e2e/`、`npm run test:e2e`）：以本機 HTTPS mock Discuz! 站點（`--host-resolver-rules` 將 `apk.tw` 導向本機）載入真實擴充功能，涵蓋可選 Cookie 權限授予、簽到、每週任務領取、選項頁月曆／統計、CSV 與診斷包下載，以及自訂站點網址驗證。
+- 支援其他 Discuz! 站點：新增 `siteBaseUrl` 設定（預設 `https://apk.tw`），可於選項頁填寫使用 `dsu_amupper` 簽到外掛的站點網址；自訂站點以 `optional_host_permissions` 逐站授權，背景自動註冊內容腳本、右鍵選單與 cookie 監聽，變更站點時重設當日簽到／每週領取狀態。
+- `lib/site.js`：站點網址正規化、來源／網域比對與權限 pattern 純函式與測試。
+- F22 樣本去識別化工具：`lib/fixture-sanitizer.js`、`scripts/sanitize-fixture.mjs`（`npm run sanitize:fixture`）與測試；可處理 HTML input／URL query、JSON／HAR Cookie header、Email、長 hex token 與 inline script，保留頁面結構與 `mod`／`do`／`id` 等參數供解析器測試。
+- Firefox MV3 打包（`npm run package:firefox`）：以 esbuild 將 `background.js` 與 `lib/` 打包為 `background.bundle.js` 事件頁腳本，產生 `dist/firefox/` 與 `dist/apk-tw-signin-extension-firefox-v<version>.zip`；manifest 加入 `browser_specific_settings.gecko`（含 `data_collection_permissions.required: ["none"]`）。
+- AMO 上架資料 `docs/FIREFOX_AMO.md` 與實站 fixtures 收集說明 `docs/REAL_SITE_FIXTURES.md`。
+
+### Changed
+
+- `cookies` 權限改為 `optional_permissions`：未授予時 popup／選項頁顯示權限提示與「授予 Cookie 權限」按鈕，簽到與每週任務回傳 `cookie_permission_required` 而不誤判為未登入；授予後背景自動掛載 cookie 監聽。
+- 背景與內容腳本改用 `globalThis.browser ?? globalThis.chrome`，並將通知清除、右鍵選單清除改為 Promise 風格，以相容 Chrome 與 Firefox。
+- `manifest.json` 的 CSP `connect-src` 放寬為 `https:` 以支援自訂站點（實際請求仍受 host permissions 限制）。
+- popup「打開 APK.TW」與選項頁開啟論壇改由背景依 `siteBaseUrl` 開啟；診斷包保留 `cookiePermissionGranted`／`sitePermissionGranted` 等非敏感權限欄位。
+- 建置腳本抽出共用 `scripts/zip.mjs`；CI 新增 E2E 與 Firefox 打包步驟。
+- 選項頁狀態摘要新增目前站點，並在背景儲存變更時同步更新設定表單；右鍵「檢查狀態」在缺少權限時改為顯示權限提示。
+- Firefox `strict_min_version` 設為 `142.0`（符合 AMO `data_collection_permissions` 要求），`web-ext lint` 為 0 errors / 0 warnings。
+
+### Blocked
+
+- F22 實站 fixtures 固化：需要已登入 apk.tw 的 CDP 分頁或去識別化 HTML／HAR 樣本，尚未提供；目前仍以既有防禦性解析規則與合成 fixtures 測試，收集流程見 `docs/REAL_SITE_FIXTURES.md`。
+
+## [1.6.0] - 2026-12-23
+
+### Added
+
+- 獨立選項頁（`options.html` / `options.js`）：集中管理所有設定、狀態摘要、備份與匯入、診斷工具，popup 新增「開啟完整設定」按鈕。
+- 簽到歷史月曆與月報：以週一為首的月曆檢視每日簽到狀態（含觸發來源提示），統計當月簽到天數、統計天數、未簽到天數與簽到率（當月僅計已過天數）。
+- 每週領取統計：累計領取週數、目前與最佳連續週數、本月領取次數、最近領取週次，以及最近 8 週領取狀態。
+- CSV 匯出：完整簽到歷史、單月月曆（每日簽到狀態）與每週領取歷史，含 UTF-8 BOM 方便試算表開啟。
+- Debug 模式與除錯日誌：開啟後記錄簽到、重試、每週任務、頁面訊號與日誌事件（最多 200 筆，自動去除敏感資訊），可於選項頁檢視、重新整理與清除。
+- 去識別化診斷包：整合診斷資訊、一般日誌與除錯日誌，遞迴移除 cookie、formhash、token、密碼、Email、長 token 與 URL query 等敏感資料；popup 的「複製診斷」與選項頁的複製／下載皆使用此格式（`kind: apk-tw-diagnostics-bundle`）。
+- 新增語系：簡體中文（`zh_CN`）與日文（`ja`），涵蓋所有既有與新功能文案。
+
+### Changed
+
+- `getStats` 回傳值新增 `weekly` 每週統計；新增 `getHistory`、`getWeeklyStats`、`getDebugLogs`、`clearDebugLogs`、`exportDiagnosticsBundle` 訊息 action。
+- `getDiagnostics` 新增 `debugMode` 與 `debugLogCount` 欄位。
+- 診斷文字去識別化統一改用 `lib/diagnostics.js` 的 `redactText`，網站改版訊號樣本同步受惠。
+- 打包與版本檢查納入 `options.html` / `options.js`；新增語系一致性測試（key、placeholder、HTML 與 script 使用的 i18n key）。
+
+## [1.5.0] - 2026-12-23
+
+### Added
+
+- 網站改版偵測與保護：連續 3 次無法辨識簽到頁面（缺少 `formhash` 或回應不明）時暫停自動簽到與重試、於徽章與 popup 提示，並可於進階設定手動解除。
+- 自適應重試：可啟用指數退避（每次延遲加倍，上限 240 分鐘，含最多 10% 抖動）與當日重試截止時間（預設 23:30），超過截止即停止重試。
+- 每週任務獨立排程與重試：每週一可設定時間（預設 00:10）獨立嘗試領取；失敗時以獨立狀態與鬧鐘重試，不影響每日簽到流程。
+- 通知按鈕（失敗／未簽到提醒提供「立即簽到」「開啟論壇」）與勿擾時段設定（預設 23:00–08:00，可關閉）。
+- 資料保留設定：日誌保留筆數（10–500，預設 50）與歷史保留天數（30–1095，預設 180），儲存時自動套用。
+- Schema 版本與遷移（schema 2）與每週自動備份快照，可手動「立即備份」或「還原備份」。
+- 匯入合併模式：可選擇「覆蓋現有資料」或「合併現有資料」，日誌與歷史依時間去重合併；每週任務歷史一併匯出／匯入。
+- 新 popup 狀態列（下次每週任務／下次每週任務重試／網站改版保護）與新進階設定 UI。
+
+### Changed
+
+- 簽到結果（`lastResult`）額外記錄 `errorCode`、`verified`、`notLoggedIn`、`manualActionRequired`。
+- 重試與每週任務的診斷資訊、匯出格式（schema 2）與通知附加按鈕資料更完整。
+- `saveSettings` 驗證所有時間設定（`HH:MM`），關閉自動簽到或每週任務時同步清除相關重試鬧鐘。
+
+## [1.4.0] - 2026-12-23
+
+### Added
+
+- 排程時區選項：可選擇「使用台北時間（Asia/Taipei）」，跨時區也能對齊論壇換日。
+- 簽到後二次驗證：簽到端點回報成功後，再以 `forum.php` 按鈕狀態確認，避免假成功。
+- 結構化錯誤分類：未登入、驗證碼、安全提問、操作頻繁、伺服器異常、遭拒等，驗證碼與安全提問不自動重試。
+- 未簽到提醒：可設定提醒時間，已登入且當日尚未簽到時發送通知（每日一次）。
+- 鍵盤快捷鍵（`Alt+Shift+A` 開啟 popup、`Alt+Shift+S` 立即簽到）與擴充功能圖示/APK.TW 頁面右鍵選單。
+- 主題切換（跟隨系統／淺色／深色）與 `prefers-reduced-motion` 支援。
+- 內容腳本觸發範圍設定（所有 APK.TW 頁面／僅 `forum.php`）。
+- popup 即時同步（監聽儲存變化自動更新狀態、統計與日誌）與日誌篩選（全部／成功／失敗＋關鍵字搜尋）。
+- 狀態區顯示下次未簽到提醒時間。
+
+## [1.3.0] - 2026-12-23
+
+### Added
+
+- 開發工具鏈：ESLint（flat config）、Prettier、Node 內建測試（`npm test`）、版本/Manifest 檢查與打包腳本。
+- GitHub Actions CI（lint、test、版本檢查、格式檢查）與標籤發佈流程（自動產生 `dist/` zip 並建立 GitHub Release）。
+- `LICENSE`（MIT）、`CONTRIBUTING.md`、`PRIVACY.md`、Issue/PR 模板、`docs/STORE_LISTING.md` 上架資料。
+
+### Changed
+
+- 版本號統一為 `1.3.0`（`manifest.json` 與 `package.json`）。
+- 重寫 `README.md` 以完整對應實際功能、安裝方式、權限說明與開發流程。
+
+## [1.2.0] - 2026-12-23
+
+### Added
+
+- 失敗自動重試（可設定間隔、每日上限），成功後自動清除重試排程。
+- 登入後自動補簽：監聽 `apk.tw` 的登入 cookie 變化並觸發簽到。
+- 工具列 badge 狀態（已簽到 / 未簽到 / 失敗 / 未登入 / 作業中）與滑鼠提示。
+- 進階設定：重試開關/間隔/上限、隨機延遲、每週任務開關與任務 ID、瀏覽時自動補簽開關。
+- 簽到統計（連續天數、本月、累計）、歷史記錄（180 天）、匯出/匯入 JSON 備份、一鍵複製診斷資訊。
+- popup 深色模式、`focus-visible` 焦點樣式、`aria` 無障礙標記、操作進行中鎖定按鈕、跨語系（`zh_TW` / `en`）。
+
+### Changed
+
+- 內容腳本改為受設定控制且 10 分鐘節流，不再重複發送請求。
+- 簽到狀態改為「已簽到 / 未簽到 / 無法判定 / 未登入」四態顯示：先顯示快取，再非同步驗證。
+- 通知訊息支援語系切換，失敗與每週積分結果皆會通知；點擊通知可開啟 APK.TW。
+
+## [1.1.0] - 2026-12-23
+
+### Added
+
+- 共用純函式模組：`lib/time.js`（Asia/Taipei 日期鍵、ISO-8601 週次）、`lib/schedule.js`（下次排程時間、時間驗證）、`lib/parser.js`（Discuz! 回應/頁面解析）、`lib/stats.js`（統計）。
+- Node 內建測試（`tests/*.test.js`）覆蓋日期、ISO 週、排程、解析器與統計。
+- 非破壞性的簽到狀態探測（`probeSignInState`），`checkSignInStatus` 不再只依賴本機快取。
+- 重試與歷史記錄所需的儲存鍵、診斷資訊與資料匯入匯出。
+
+### Changed
+
+- 簽到流程統一由背景 service worker 執行：隱藏分頁（`active: false`）只點擊一次、記錄並清理殘留分頁、`AbortController` 逾時與有限重試。
+- 每週任務領取改為解析 `view` 頁面的操作連結與 `apply`/`draw` 回應，帶上 `formhash` 並檢查 HTTP 狀態。
+- 日誌格式、`lastSignInTime` 與「今日已簽到」狀態分離；日誌寫入改為 DOM 安全方式（移除 `innerHTML`）。
+- 排程改用下一次觸發時間、只清除自己的 alarm、`runtime.onStartup` 補簽、`saveSettings` 驗證 `HH:MM`。
+- 移除死碼與重複按鈕，日誌新增清除按鈕。
+
+## [1.0.8] - 2026-12-23
+
+### Fixed
+
+- `manifest.json` 圖示改指向實際存在的 PNG（Chrome 不支援 SVG 圖示），移除多餘的 `activeTab` 權限。
+- 修正內容腳本無法使用 `chrome.cookies` 導致簽到永遠失敗的問題：改由背景 service worker 統一檢查登入與執行簽到。
+- 簽到鎖改為 `chrome.storage.local` 持久化鎖，service worker 重啟後仍可避免重複執行。
+- 手動簽到/領取不再被「自動簽到已關閉」設定阻擋。
+- 修正排程鬧鐘每次 service worker 喚醒都立即重複觸發的問題。
+- 日期鍵與週次改以 `Asia/Taipei` 計算，修正 ISO 週年在年末年初的錯誤。
+- 修正「今日已簽到」早退時跳過每週積分領取的問題。
+- 所有背景請求加上逾時與重試。
+
+[2.0.0]: https://github.com/js0935/APK_TW_SignIn_Extension/compare/v1.6.0...v2.0.0
+[1.6.0]: https://github.com/js0935/APK_TW_SignIn_Extension/compare/v1.5.0...v1.6.0
+[1.5.0]: https://github.com/js0935/APK_TW_SignIn_Extension/compare/v1.4.0...v1.5.0
+[1.4.0]: https://github.com/js0935/APK_TW_SignIn_Extension/compare/v1.3.0...v1.4.0
+[1.3.0]: https://github.com/js0935/APK_TW_SignIn_Extension/compare/v1.2.0...v1.3.0
+[1.2.0]: https://github.com/js0935/APK_TW_SignIn_Extension/compare/v1.1.0...v1.2.0
+[1.1.0]: https://github.com/js0935/APK_TW_SignIn_Extension/compare/v1.0.8...v1.1.0
+[1.0.8]: https://github.com/js0935/APK_TW_SignIn_Extension/releases/tag/v1.0.8
