@@ -3,6 +3,16 @@
 所有重要變更都記錄於此檔案。格式參考 [Keep a Changelog](https://keepachangelog.com/zh-TW/1.1.0/)，
 版本號遵循 [Semantic Versioning](https://semver.org/lang/zh-TW/)。
 
+## [2.1.2] - 2026-12-23
+
+### Fixed
+
+- 修正簽到端點回傳空內容／無法辨識（`errorCode: "unknown"`、`簽到無結果`）時誤判失敗：`signInViaAPI` 會再探測 `forum.php`，若頁面已無簽到按鈕且具 `formhash` 或含已簽到標記，即視為「今日已簽到」並寫入成功。
+- 修正 `probeSignInHtml` 將登出連結（`member.php?mod=logging&action=logout`）誤判為登入頁而回傳 `unknown`：登入頁偵測改為只匹配 `action=login` 或 `id="loginform"`。
+- `signInViaTab` 的頁面檢查新增已簽到文字與 disabled／隱藏按鈕偵測，已簽到時不再重複點擊。
+- 簽到端點明確回傳「已簽到／已經簽到／重複簽到」等訊息時優先判定為已簽到，不再被「請勿重複」之類的頻率限制規則搶先判成失敗。
+- Debug 日誌與失敗結果新增 `responseLength`、`responseSnippet`（去識別化）與 `verifiedBy`，便於後續診斷空回應問題。
+
 ## [2.1.1] - 2026-12-23
 
 ### Fixed
@@ -183,6 +193,7 @@
 - 修正「今日已簽到」早退時跳過每週積分領取的問題。
 - 所有背景請求加上逾時與重試。
 
+[2.1.2]: https://github.com/js0935/APK_TW_SignIn_Extension/compare/v2.1.1...v2.1.2
 [2.1.1]: https://github.com/js0935/APK_TW_SignIn_Extension/compare/v2.1.0...v2.1.1
 [2.1.0]: https://github.com/js0935/APK_TW_SignIn_Extension/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/js0935/APK_TW_SignIn_Extension/compare/v1.6.0...v2.0.0

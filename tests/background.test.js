@@ -1047,6 +1047,27 @@ test('concurrent menu synchronization never creates duplicate context menu items
   );
 });
 
+test('unknown endpoint response falls back to forum page signed state', async () => {
+  const stub = createChromeStub({
+    cookies: [AUTH_COOKIE],
+    sync: { notifications: false, weeklyTaskEnabled: false }
+  });
+  globalThis.fetch = async (url) => {
+    if (String(url).includes('plugin.php')) return jsonResponse('');
+    return jsonResponse(
+      '<input name="formhash" value="deadbeef"><a href="member.php?mod=logging&action=logout&formhash=deadbeef">登出</a><div>forum</div>'
+    );
+  };
+  await loadBackground(stub);
+  const result = await sendMessage(stub, { action: 'manualSignIn' });
+  assert.equal(result.success, true);
+  assert.equal(result.alreadySigned, true);
+  assert.equal(result.verified, true);
+  assert.equal(typeof stub.localStore.apk_tw_signed_today, 'string');
+  assert.equal(stub.localStore.apk_tw_last_result.success, true);
+  assert.equal(stub.localStore.apk_tw_site_change_state, undefined);
+});
+
 test('endpoint reconfirmation overrides a stale sign-in button during verification', async () => {
   const stub = createChromeStub({
     cookies: [AUTH_COOKIE],

@@ -1154,11 +1154,28 @@ class APKTwBackground {
                 btn = document.getElementById('my_amupper');
               }
               const fh = document.querySelector('input[name="formhash"]');
+              let btnInactive = false;
+              if (btn) {
+                const style = window.getComputedStyle(btn);
+                btnInactive =
+                  btn.disabled === true ||
+                  btn.getAttribute('aria-disabled') === 'true' ||
+                  /(?:^|\s)(?:disabled|signed|done|checked)(?:\s|$)/i.test(String(btn.className || '')) ||
+                  style.display === 'none' ||
+                  style.visibility === 'hidden';
+              }
+              const pageText = document.body?.innerText || '';
+              const signedMarker =
+                btnInactive ||
+                /已簽到|已經簽到|今日已簽|今天已簽|簽到成功|簽到完成|已签到|已经签到|今日已签|今天已签/.test(
+                  pageText
+                );
               return {
                 loading: false,
                 ready: document.readyState !== 'loading',
                 hasBtn: !!btn,
-                hasFh: !!(fh && fh.value)
+                hasFh: !!(fh && fh.value),
+                signedMarker
               };
             },
             args: [selector]
@@ -1170,6 +1187,7 @@ class APKTwBackground {
 
         if (!state || state.loading) continue;
         if (!state.ready && !state.hasBtn) continue;
+        if (state.signedMarker) return { signed: true, clicked };
 
         if (state.hasBtn && state.hasFh && !clicked) {
           clicked = true;
@@ -1294,6 +1312,13 @@ class APKTwBackground {
         `${LOG_PREFIX} fetch 回應 (${verdict.status}/${verdict.code || 'unknown'}):`,
         verdict.message.slice(0, 120)
       );
+      if (verdict.status === 'unknown') {
+        return {
+          ...verdict,
+          snippet: redactText(text, 160),
+          responseLength: text.length
+        };
+      }
       return verdict;
     } catch (error) {
       const timedOut = error?.name === 'AbortError';
@@ -1403,6 +1428,29 @@ class APKTwBackground {
           errorCode: 'missing_formhash',
           error: '找不到表單驗證碼（formhash），網站可能已改版或需要重新登入'
         };
+      } else if (result.status === 'unknown') {
+        // The endpoint may return an empty/unknown body when the account is
+        // already signed in (or the plugin response format changed). Probe the
+        // forum page before declaring failure.
+        const unknownVerification = await this.verifySignInAfterAttempt();
+        if (unknownVerification.state === 'signed') {
+          await this.resetSiteChangeState();
+          return {
+            success: true,
+            alreadySigned: true,
+            message: '今日已簽到',
+            verified: true,
+            tabClicked: tabAttempt.clicked || undefined
+          };
+        } else {
+          return {
+            success: false,
+            errorCode: 'unknown',
+            error: result.message ? `簽到失敗：${result.message}` : '簽到無結果',
+            responseLength: result.responseLength ?? null,
+            responseSnippet: result.snippet || undefined
+          };
+        }
       } else {
         return {
           success: false,
@@ -1937,6 +1985,9 @@ class APKTwBackground {
       verified: typeof result.verified === 'boolean' ? result.verified : null,
       alreadySigned: !!result.alreadySigned,
       notLoggedIn: !!result.notLoggedIn,
+      verifiedBy: result.verifiedBy || null,
+      responseLength: result.responseLength ?? null,
+      responseSnippet: result.responseSnippet || null,
       weekly: weeklyResult ? { claimed: !!weeklyResult.claimed, error: weeklyResult.error || null } : null
     });
 

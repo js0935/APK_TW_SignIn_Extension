@@ -59,6 +59,8 @@ test('classifySignInResponse detects success, already-signed, errors and unknown
   assert.equal(classifySignInResponse('簽到成功').status, 'success');
   assert.equal(classifySignInResponse('{"message":"簽到完成"}').status, 'success');
   assert.equal(classifySignInResponse('您今天已經簽到過了').status, 'signed');
+  assert.equal(classifySignInResponse('您今天已經簽到過了，請勿重複簽到').status, 'signed');
+  assert.equal(classifySignInResponse('重複簽到').status, 'signed');
   assert.equal(classifySignInResponse('<root><![CDATA[已簽到]]></root>').status, 'signed');
   assert.equal(classifySignInResponse('請重新登入').status, 'error');
   assert.equal(classifySignInResponse('簽到失敗，請稍後再試').status, 'error');
@@ -147,4 +149,11 @@ test('probeSignInHtml distinguishes button present, absent and login pages', () 
   const signedPageWithButton =
     '<input name="formhash" value="deadbeef"><div>今日已簽到</div><a id="my_amupper">簽到</a>';
   assert.equal(probeSignInHtml(signedPageWithButton), 'signed');
+
+  const loggedInWithLogoutLink =
+    '<input name="formhash" value="deadbeef"><a href="member.php?mod=logging&action=logout&formhash=deadbeef">登出</a><div>forum</div>';
+  assert.equal(probeSignInHtml(loggedInWithLogoutLink), 'signed');
+  const loginActionPage =
+    '<form action="member.php?mod=logging&action=login"><input name="formhash" value="deadbeef"></form>';
+  assert.equal(probeSignInHtml(loginActionPage), 'unknown');
 });
