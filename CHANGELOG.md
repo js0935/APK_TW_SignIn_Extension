@@ -3,6 +3,15 @@
 所有重要變更都記錄於此檔案。格式參考 [Keep a Changelog](https://keepachangelog.com/zh-TW/1.1.0/)，
 版本號遵循 [Semantic Versioning](https://semver.org/lang/zh-TW/)。
 
+## [2.1.1] - 2026-12-23
+
+### Fixed
+
+- 修正「實際已簽到但工具顯示未簽到／上次失敗」：
+  - `probeSignInHtml` 會辨識按鈕文字「已簽到」、`disabled`／`aria-disabled`／隱藏按鈕，以及頁面中的「今日已簽到」等已簽到標記。
+  - 簽到後驗證遇到頁面仍留有舊簽到按鈕時，會再向簽到端點確認；端點確認成功／已簽到即視為成功（`verifiedBy: "endpoint"`）。
+  - `checkSignInStatus` 在本地已記錄今日已簽到、但頁面仍偵測到按鈕時，保留「已簽到」顯示並標示狀態未驗證，不再直接顯示未簽到。
+
 ## [2.1.0] - 2026-12-23
 
 ### Added
@@ -174,6 +183,7 @@
 - 修正「今日已簽到」早退時跳過每週積分領取的問題。
 - 所有背景請求加上逾時與重試。
 
+[2.1.1]: https://github.com/js0935/APK_TW_SignIn_Extension/compare/v2.1.0...v2.1.1
 [2.1.0]: https://github.com/js0935/APK_TW_SignIn_Extension/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/js0935/APK_TW_SignIn_Extension/compare/v1.6.0...v2.0.0
 [1.6.0]: https://github.com/js0935/APK_TW_SignIn_Extension/compare/v1.5.0...v1.6.0

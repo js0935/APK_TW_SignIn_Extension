@@ -1414,6 +1414,17 @@ class APKTwBackground {
 
     const verification = await this.verifySignInAfterAttempt();
     if (verification.state === 'not_signed') {
+      // Some Discuz! themes keep a disabled/stale sign-in button in forum.php
+      // after a successful sign-in. Ask the endpoint once more before failing.
+      const reconfirm = await this.fetchCheckSignIn();
+      if (reconfirm.status === 'success' || reconfirm.status === 'signed') {
+        return {
+          ...baseResult,
+          verified: true,
+          verifiedBy: 'endpoint',
+          tabClicked: tabAttempt.clicked || undefined
+        };
+      }
       return {
         success: false,
         errorCode: 'verification_failed',
@@ -2806,8 +2817,11 @@ class APKTwBackground {
         await this.markTodaySigned();
         effectiveSigned = true;
       } else if (signedState === 'not_signed' && signedToday) {
-        // 只影響本次顯示；是否真的未簽到交由下次簽到流程向網站驗證，避免誤刪本地標記
-        effectiveSigned = false;
+        // Some Discuz! themes keep a stale sign-in button after signing in.
+        // Trust the local signed marker and report the state as unverified instead
+        // of falsely showing "未簽到" until the next sign-in attempt verifies it.
+        signedState = 'unknown';
+        effectiveSigned = true;
       }
 
       const [state, siteChange] = await Promise.all([

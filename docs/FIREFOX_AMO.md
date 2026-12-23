@@ -5,14 +5,14 @@
 | 項目       | 內容                                                 |
 | ---------- | ---------------------------------------------------- |
 | 名稱       | APK.TW 自動簽到 / APK.TW Auto Sign-In                |
-| 版本       | 2.1.0                                                |
+| 版本       | 2.1.1                                                |
 | Add-on ID  | `apk-tw-signin@js0935.github.io`                     |
 | 最低版本   | Firefox 142.0                                        |
 | 類別       | 生產力（Productivity）                               |
 | 語言       | 繁體中文（預設）、English、简体中文、日本語          |
 | 授權       | MIT                                                  |
 | 建置指令   | `npm run package:firefox`                            |
-| 上傳檔案   | `dist/apk-tw-signin-extension-firefox-v2.1.0.zip`    |
+| 上傳檔案   | `dist/apk-tw-signin-extension-firefox-v2.1.1.zip`    |
 | 未壓縮目錄 | `dist/firefox/`（可用於 `about:debugging` 暫時載入） |
 
 ## 建置與 manifest 轉換

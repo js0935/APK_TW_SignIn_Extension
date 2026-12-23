@@ -5,12 +5,12 @@
 | 項目         | 內容                                                                                                                                                               |
 | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | 擴充功能名稱 | APK.TW 自動簽到 / APK.TW Auto Sign-In                                                                                                                              |
-| 版本         | 2.1.0                                                                                                                                                              |
+| 版本         | 2.1.1                                                                                                                                                              |
 | 類別         | 生產力工具（Productivity）                                                                                                                                         |
 | 語言         | 繁體中文（預設）、English、简体中文、日本語                                                                                                                        |
 | 授權         | MIT                                                                                                                                                                |
 | 隱私政策     | `PRIVACY.md`（需發佈為公開網址，例如 GitHub 頁面）                                                                                                                 |
-| 打包檔       | Chrome/Edge：`npm run package` → `dist/apk-tw-signin-extension-v2.1.0.zip`；Firefox：`npm run package:firefox` → `dist/apk-tw-signin-extension-firefox-v2.1.0.zip` |
+| 打包檔       | Chrome/Edge：`npm run package` → `dist/apk-tw-signin-extension-v2.1.1.zip`；Firefox：`npm run package:firefox` → `dist/apk-tw-signin-extension-firefox-v2.1.1.zip` |
 
 ## Chrome Web Store 上架資料
 
@@ -88,7 +88,7 @@
 ```bash
 npm run package:firefox
 # → dist/firefox/（未壓縮載入目錄）
-# → dist/apk-tw-signin-extension-firefox-v2.1.0.zip（AMO 上傳用）
+# → dist/apk-tw-signin-extension-firefox-v2.1.1.zip（AMO 上傳用）
 ```
 
 - `scripts/build-firefox.mjs` 以 esbuild 將 `background.js` + `lib/*` 打包為 `background.bundle.js`，並以 `scripts/firefox-manifest.mjs` 轉換 manifest：`background: { scripts: ["background.bundle.js"] }`、移除內容腳本 `world`、加入 `browser_specific_settings.gecko`（id、`strict_min_version: "142.0"`、`data_collection_permissions.required: ["none"]`）。
@@ -100,6 +100,6 @@ npm run package:firefox
 ## 發佈流程
 
 1. 更新 `CHANGELOG.md` 並同步 `manifest.json` / `package.json` 版本（`npm run version:check`）。
-2. 提交變更後建立並推送標籤：`git tag v2.1.0 && git push origin v2.1.0`。
+2. 提交變更後建立並推送標籤：`git tag v2.1.1 && git push origin v2.1.1`。
 3. `.github/workflows/release.yml` 會驗證、打包（Chrome 與 Firefox）並建立 GitHub Release 附件。
 4. 從 Release 下載 zip 上傳至 Chrome Web Store / Edge Partner Center / AMO。

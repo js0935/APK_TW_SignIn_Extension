@@ -131,4 +131,20 @@ test('probeSignInHtml distinguishes button present, absent and login pages', () 
   assert.equal(probeSignInHtml(scriptOnly), 'signed');
 
   assert.equal(probeSignInHtml(''), 'unknown');
+
+  const signedButtonText =
+    '<input name="formhash" value="deadbeef"><a id="my_amupper" class="amupper">已簽到</a>';
+  assert.equal(probeSignInHtml(signedButtonText), 'signed');
+
+  const disabledButton =
+    '<input name="formhash" value="deadbeef"><a id="my_amupper" class="amupper disabled">簽到</a>';
+  assert.equal(probeSignInHtml(disabledButton), 'signed');
+
+  const hiddenButton =
+    '<input name="formhash" value="deadbeef"><a id="my_amupper" style="display:none">簽到</a>';
+  assert.equal(probeSignInHtml(hiddenButton), 'signed');
+
+  const signedPageWithButton =
+    '<input name="formhash" value="deadbeef"><div>今日已簽到</div><a id="my_amupper">簽到</a>';
+  assert.equal(probeSignInHtml(signedPageWithButton), 'signed');
 });

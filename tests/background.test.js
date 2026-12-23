@@ -324,6 +324,22 @@ test('checkSignInStatus probes forum.php and reconciles local state', async () =
   assert.equal(status.weeklyClaimed, true);
 });
 
+test('checkSignInStatus keeps local signed state when a stale button remains', async () => {
+  const { getTaipeiDateKey } = await import('../lib/time.js');
+  const stub = createChromeStub({
+    cookies: [AUTH_COOKIE],
+    sync: { notifications: false, weeklyTaskEnabled: false },
+    local: { apk_tw_signed_today: getTaipeiDateKey() }
+  });
+  globalThis.fetch = async () =>
+    jsonResponse('<input name="formhash" value="deadbeef"><a id="my_amupper">簽到</a>');
+  await loadBackground(stub);
+  const status = await sendMessage(stub, { action: 'checkSignInStatus' });
+  assert.equal(status.isSignedIn, true);
+  assert.equal(status.signedState, 'unknown');
+  assert.equal(status.verified, false);
+});
+
 test('failed automatic sign-in schedules a retry alarm with attempt state', async () => {
   const stub = createChromeStub({
     cookies: [AUTH_COOKIE],
@@ -365,10 +381,29 @@ test('auto sign-in stays off when autoSignIn is disabled and retries stop after 
   assert.equal(stub.alarms.has('retrySignIn'), false);
 });
 
-test('sign-in response success is re-verified and fails when the button remains', async () => {
+test('sign-in response success reconfirms via endpoint when a stale button remains', async () => {
   const stub = createChromeStub({ cookies: [AUTH_COOKIE], sync: { notifications: false } });
   globalThis.fetch = async (url) => {
     if (String(url).includes('plugin.php')) return jsonResponse('{"message":"簽到成功"}');
+    return jsonResponse('<input name="formhash" value="deadbeef"><a id="my_amupper" href="#">簽到</a>');
+  };
+  await loadBackground(stub);
+
+  const result = await sendMessage(stub, { action: 'manualSignIn' });
+  assert.equal(result.success, true);
+  assert.equal(result.verified, true);
+  assert.equal(result.verifiedBy, 'endpoint');
+  assert.equal(stub.localStore.apk_tw_last_result.success, true);
+});
+
+test('sign-in verification fails when endpoint reconfirmation does not confirm', async () => {
+  const stub = createChromeStub({ cookies: [AUTH_COOKIE], sync: { notifications: false } });
+  let pluginCalls = 0;
+  globalThis.fetch = async (url) => {
+    if (String(url).includes('plugin.php')) {
+      pluginCalls += 1;
+      return jsonResponse(pluginCalls === 1 ? '{"message":"簽到成功"}' : '{"message":"未知回應"}');
+    }
     return jsonResponse('<input name="formhash" value="deadbeef"><a id="my_amupper" href="#">簽到</a>');
   };
   await loadBackground(stub);
@@ -1010,6 +1045,29 @@ test('concurrent menu synchronization never creates duplicate context menu items
     stub.contextMenuItems.map((item) => item.id),
     ['apk-tw-manual-signin', 'apk-tw-check-status', 'apk-tw-open-forum']
   );
+});
+
+test('endpoint reconfirmation overrides a stale sign-in button during verification', async () => {
+  const stub = createChromeStub({
+    cookies: [AUTH_COOKIE],
+    sync: { notifications: false, weeklyTaskEnabled: false }
+  });
+  let pluginCalls = 0;
+  globalThis.fetch = async (url) => {
+    if (String(url).includes('plugin.php')) {
+      pluginCalls += 1;
+      return jsonResponse('{"message":"簽到成功"}');
+    }
+    return jsonResponse(
+      '<input name="formhash" value="deadbeef"><a id="my_amupper" class="amupper">簽到</a>'
+    );
+  };
+  await loadBackground(stub);
+  const result = await sendMessage(stub, { action: 'manualSignIn' });
+  assert.equal(result.success, true);
+  assert.equal(result.verified, true);
+  assert.ok(pluginCalls >= 2);
+  assert.equal(typeof stub.localStore.apk_tw_signed_today, 'string');
 });
 
 test('custom sign-in selector and plugin path are used and validated', async () => {
