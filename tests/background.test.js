@@ -1011,3 +1011,297 @@ test('concurrent menu synchronization never creates duplicate context menu items
     ['apk-tw-manual-signin', 'apk-tw-check-status', 'apk-tw-open-forum']
   );
 });
+
+test('custom sign-in selector and plugin path are used and validated', async () => {
+  const stub = createChromeStub({
+    cookies: [AUTH_COOKIE],
+    sync: {
+      notifications: false,
+      weeklyTaskEnabled: false,
+      signInButtonSelector: '#custom-signin',
+      signInPluginPath: '/plugin.php?id=custom:sign&formhash={formhash}'
+    }
+  });
+  const requested = [];
+  globalThis.fetch = async (url) => {
+    const href = String(url);
+    requested.push(href);
+    if (href.includes('plugin.php')) return jsonResponse('{"message":"簽到成功"}');
+    return jsonResponse('<input name="formhash" value="deadbeef">');
+  };
+  await loadBackground(stub);
+  const result = await sendMessage(stub, { action: 'manualSignIn' });
+  assert.equal(result.success, true);
+  assert.ok(requested.includes('https://apk.tw/plugin.php?id=custom:sign&formhash=deadbeef'));
+
+  const badPath = await sendMessage(stub, {
+    action: 'saveSettings',
+    settings: { signInPluginPath: 'plugin.php?formhash={formhash}' }
+  });
+  assert.equal(badPath.success, false);
+  const badSelector = await sendMessage(stub, {
+    action: 'saveSettings',
+    settings: { signInButtonSelector: '' }
+  });
+  assert.equal(badSelector.success, false);
+});
+
+test('site profiles keep independent state and history when switching', async () => {
+  const stub = createChromeStub({
+    cookies: [AUTH_COOKIE],
+    origins: ['https://apk.tw/*', 'https://example.com/*'],
+    sync: {
+      notifications: false,
+      weeklyTaskEnabled: false,
+      siteBaseUrl: 'https://apk.tw',
+      weeklyTaskId: '7'
+    },
+    local: {
+      apk_tw_history: [{ date: '2026-12-23', timestamp: 1000, trigger: 'auto' }],
+      apk_tw_signed_today: '2026-12-23'
+    }
+  });
+  globalThis.fetch = async (url) => {
+    if (String(url).includes('plugin.php')) return jsonResponse('{"message":"簽到成功"}');
+    return jsonResponse('<input name="formhash" value="deadbeef">');
+  };
+  await loadBackground(stub);
+
+  const saved = await sendMessage(stub, {
+    action: 'saveSiteProfile',
+    profile: { name: 'Example', siteBaseUrl: 'https://example.com', weeklyTaskId: '12' }
+  });
+  assert.equal(saved.success, true);
+  const example = saved.profiles.find((profile) => profile.siteBaseUrl === 'https://example.com');
+  assert.ok(example);
+
+  const switched = await sendMessage(stub, { action: 'switchSiteProfile', id: example.id });
+  assert.equal(switched.success, true);
+  assert.equal(switched.settings.siteBaseUrl, 'https://example.com');
+  assert.equal(switched.settings.weeklyTaskId, '12');
+  assert.equal(stub.localStore.apk_tw_history, undefined);
+  assert.equal(stub.localStore.apk_tw_signed_today, undefined);
+
+  const signed = await sendMessage(stub, { action: 'manualSignIn' });
+  assert.equal(signed.success, true);
+  assert.equal(stub.localStore.apk_tw_history.length, 1);
+  const exampleHistoryDate = stub.localStore.apk_tw_history[0].date;
+
+  const currentProfiles = (await sendMessage(stub, { action: 'getSiteProfiles' })).profiles;
+  const apkProfile = currentProfiles.find((profile) => profile.siteBaseUrl === 'https://apk.tw');
+  const back = await sendMessage(stub, { action: 'switchSiteProfile', id: apkProfile.id });
+  assert.equal(back.success, true);
+  assert.equal(back.settings.siteBaseUrl, 'https://apk.tw');
+  assert.equal(stub.localStore.apk_tw_history.length, 1);
+  assert.equal(stub.localStore.apk_tw_history[0].date, '2026-12-23');
+
+  const again = await sendMessage(stub, { action: 'switchSiteProfile', id: example.id });
+  assert.equal(again.success, true);
+  assert.equal(stub.localStore.apk_tw_history.length, 1);
+  assert.equal(stub.localStore.apk_tw_history[0].date, exampleHistoryDate);
+
+  const deleteActive = await sendMessage(stub, { action: 'deleteSiteProfile', id: example.id });
+  assert.equal(deleteActive.success, false);
+  await sendMessage(stub, { action: 'switchSiteProfile', id: apkProfile.id });
+  const deleted = await sendMessage(stub, { action: 'deleteSiteProfile', id: example.id });
+  assert.equal(deleted.success, true);
+  assert.ok(!deleted.profiles.some((profile) => profile.siteBaseUrl === 'https://example.com'));
+});
+
+test('multiple auto backups respect retention and support restore and delete by id', async () => {
+  const stub = createChromeStub({
+    cookies: [AUTH_COOKIE],
+    sync: {
+      notifications: false,
+      autoBackupEnabled: true,
+      autoBackupRetentionCount: 2,
+      signInTime: '09:00'
+    }
+  });
+  await loadBackground(stub);
+
+  const first = await sendMessage(stub, { action: 'backupNow' });
+  assert.equal(first.success, true);
+  const firstId = first.backup.backups[0].id;
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  await sendMessage(stub, { action: 'saveSettings', settings: { signInTime: '10:00' } });
+  const second = await sendMessage(stub, { action: 'backupNow' });
+  assert.equal(second.success, true);
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  await sendMessage(stub, { action: 'saveSettings', settings: { signInTime: '11:00' } });
+  const third = await sendMessage(stub, { action: 'backupNow' });
+  assert.equal(third.success, true);
+
+  const list = await sendMessage(stub, { action: 'getBackups' });
+  assert.equal(list.length, 2);
+  assert.ok(!list.some((backup) => backup.id === firstId));
+  const olderId = list[1].id;
+  const restored = await sendMessage(stub, { action: 'restoreAutoBackup', backupId: olderId });
+  assert.equal(restored.success, true);
+  assert.equal(stub.syncStore.signInTime, '10:00');
+
+  const removed = await sendMessage(stub, { action: 'deleteAutoBackup', backupId: list[0].id });
+  assert.equal(removed.success, true);
+  assert.equal(removed.remaining, 1);
+  const missing = await sendMessage(stub, { action: 'deleteAutoBackup', backupId: 'nope' });
+  assert.equal(missing.success, false);
+});
+
+test('weekly task auto-detection selects a claimable task id from the task list', async () => {
+  const stub = createChromeStub({
+    cookies: [AUTH_COOKIE],
+    sync: {
+      notifications: false,
+      weeklyTaskEnabled: true,
+      weeklyTaskId: '7',
+      weeklyTaskAutoDetect: true
+    }
+  });
+  const requested = [];
+  globalThis.fetch = async (url) => {
+    const href = String(url);
+    requested.push(href);
+    if (href.endsWith('/home.php?mod=task')) {
+      return jsonResponse(
+        '<a href="home.php?mod=task&amp;do=view&amp;id=9">task 9</a><a href="home.php?mod=task&amp;do=view&amp;id=12">task 12</a>'
+      );
+    }
+    if (href.includes('mod=task') && href.includes('do=view') && href.includes('id=9')) {
+      return jsonResponse('<div>任務不存在</div>');
+    }
+    if (href.includes('mod=task') && href.includes('do=view') && href.includes('id=12')) {
+      return jsonResponse(
+        '<input name="formhash" value="deadbeef"><a href="home.php?mod=task&amp;do=apply&amp;id=12">申請</a>'
+      );
+    }
+    if (href.includes('do=apply') && href.includes('id=12')) {
+      return jsonResponse('{"message":"申請成功"}');
+    }
+    if (href.includes('do=draw') && href.includes('id=12')) {
+      return jsonResponse('<root><![CDATA[領取成功，獲得 10 積分]]></root>');
+    }
+    return jsonResponse('{}', 404);
+  };
+  await loadBackground(stub);
+  const result = await sendMessage(stub, { action: 'claimWeeklyTask' });
+  assert.equal(result.claimed, true);
+  assert.ok(requested.includes('https://apk.tw/home.php?mod=task&do=apply&id=12&formhash=deadbeef'));
+  assert.ok(requested.some((url) => url.includes('do=draw') && url.includes('id=12')));
+});
+
+test('debug log retention hours removes old debug entries', async () => {
+  const oldTimestamp = Date.now() - 2 * 60 * 60 * 1000;
+  const stub = createChromeStub({
+    cookies: [AUTH_COOKIE],
+    sync: {
+      notifications: false,
+      weeklyTaskEnabled: false,
+      debugMode: true,
+      debugLogRetentionHours: 1
+    },
+    local: {
+      apk_tw_debug_logs: [{ timestamp: oldTimestamp, category: 'signin', message: 'old entry', detail: null }]
+    }
+  });
+  globalThis.fetch = async (url) => {
+    if (String(url).includes('plugin.php')) return jsonResponse('{"message":"簽到成功"}');
+    return jsonResponse('<input name="formhash" value="deadbeef">');
+  };
+  await loadBackground(stub);
+  await sendMessage(stub, { action: 'manualSignIn' });
+  const logs = await sendMessage(stub, { action: 'getDebugLogs' });
+  assert.ok(logs.length >= 1);
+  assert.ok(!logs.some((entry) => entry.message === 'old entry'));
+});
+
+test('test notification and alarm rescheduling actions work', async () => {
+  const stub = createChromeStub({
+    cookies: [AUTH_COOKIE],
+    sync: { notifications: false, signInTime: '09:30', weeklyTaskEnabled: false }
+  });
+  await loadBackground(stub);
+  const before = stub.notifications.length;
+  const tested = await sendMessage(stub, { action: 'testNotification' });
+  assert.equal(tested.success, true);
+  assert.equal(stub.notifications.length, before + 1);
+
+  const rearmed = await sendMessage(stub, { action: 'rescheduleAlarms' });
+  assert.equal(rearmed.success, true);
+  assert.equal(typeof rearmed.nextAlarmTime, 'number');
+});
+
+test('history, weekly history, backup and local data management actions work', async () => {
+  const stub = createChromeStub({
+    cookies: [AUTH_COOKIE],
+    origins: ['https://apk.tw/*', 'https://example.com/*'],
+    sync: {
+      notifications: false,
+      siteBaseUrl: 'https://example.com',
+      signInTime: '09:00'
+    },
+    local: {
+      apk_tw_history: [
+        { date: '2026-12-22', timestamp: 1000, trigger: 'auto' },
+        { date: '2026-12-23', timestamp: 2000, trigger: 'manual' }
+      ],
+      apk_tw_weekly_history: [
+        { week: '2026-W51', timestamp: 1000, trigger: 'weekly' },
+        { week: '2026-W52', timestamp: 2000, trigger: 'weekly' }
+      ],
+      apk_tw_auto_backup: { createdAt: 123, data: { settings: {} } },
+      apk_tw_logs: [{ timestamp: 1000, message: 'old log', success: true }],
+      apk_tw_debug_logs: [{ timestamp: 1000, category: 'debug', message: 'debug' }],
+      apk_tw_signed_today: '2026-12-23',
+      apk_tw_last_result: { success: true }
+    }
+  });
+  await loadBackground(stub);
+
+  const badDate = await sendMessage(stub, { action: 'removeHistoryEntry', date: 'bad' });
+  assert.equal(badDate.success, false);
+  const removedDate = await sendMessage(stub, {
+    action: 'removeHistoryEntry',
+    date: '2026-12-22'
+  });
+  assert.equal(removedDate.success, true);
+  assert.equal(stub.localStore.apk_tw_history.length, 1);
+  assert.equal(stub.localStore.apk_tw_history[0].date, '2026-12-23');
+  assert.equal(await sendMessage(stub, { action: 'clearHistory' }), true);
+  assert.equal(stub.localStore.apk_tw_history, undefined);
+
+  const badWeek = await sendMessage(stub, {
+    action: 'removeWeeklyHistoryEntry',
+    week: 'nope'
+  });
+  assert.equal(badWeek.success, false);
+  const removedWeek = await sendMessage(stub, {
+    action: 'removeWeeklyHistoryEntry',
+    week: '2026-W51'
+  });
+  assert.equal(removedWeek.success, true);
+  assert.equal(stub.localStore.apk_tw_weekly_history.length, 1);
+  assert.equal(await sendMessage(stub, { action: 'clearWeeklyHistory' }), true);
+  assert.equal(stub.localStore.apk_tw_weekly_history, undefined);
+
+  assert.equal(await sendMessage(stub, { action: 'clearAutoBackup' }), true);
+  assert.equal(stub.localStore.apk_tw_auto_backup, undefined);
+
+  const reset = await sendMessage(stub, { action: 'resetSettings' });
+  assert.equal(reset.success, true);
+  assert.equal(reset.settings.siteBaseUrl, 'https://apk.tw');
+  assert.equal(reset.settings.signInTime, '00:03');
+
+  stub.localStore.apk_tw_logs = [{ timestamp: 1, message: 'log', success: true }];
+  stub.localStore.apk_tw_history = [{ date: '2026-12-23', timestamp: 1, trigger: 'manual' }];
+  stub.localStore.apk_tw_weekly_history = [{ week: '2026-W52', timestamp: 1, trigger: 'weekly' }];
+  stub.localStore.apk_tw_debug_logs = [{ timestamp: 1, category: 'debug', message: 'x' }];
+  stub.localStore.apk_tw_signed_today = '2026-12-23';
+  const cleared = await sendMessage(stub, { action: 'clearAllLocalData' });
+  assert.equal(cleared.success, true);
+  assert.equal(stub.localStore.apk_tw_logs, undefined);
+  assert.equal(stub.localStore.apk_tw_history, undefined);
+  assert.equal(stub.localStore.apk_tw_weekly_history, undefined);
+  assert.equal(stub.localStore.apk_tw_debug_logs, undefined);
+  assert.equal(stub.localStore.apk_tw_signed_today, undefined);
+  assert.equal(stub.localStore.apk_tw_last_result, undefined);
+});

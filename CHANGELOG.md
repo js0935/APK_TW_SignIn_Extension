@@ -3,6 +3,40 @@
 所有重要變更都記錄於此檔案。格式參考 [Keep a Changelog](https://keepachangelog.com/zh-TW/1.1.0/)，
 版本號遵循 [Semantic Versioning](https://semver.org/lang/zh-TW/)。
 
+## [2.1.0] - 2026-12-23
+
+### Added
+
+- 選項頁資料管理：簽到日誌檢視（全部／成功／失敗＋關鍵字搜尋）、歷史記錄列表與單筆刪除、每週歷史列表與單筆刪除、清除日誌／歷史／每週歷史／自動備份、重設設定、清除所有本機資料。
+- 多份自動備份：保留最近 N 份（設定 `autoBackupRetentionCount`，預設 3，1–10），備份列表可個別還原或刪除；相容舊版單一 `apk_tw_auto_backup` 快照並自動遷移。
+- 系統健康面板：選項頁顯示 Cookie 權限、站點權限、目前站點、擴充功能版本，提供「發送測試通知」「重新檢查權限」「重新排程鬧鐘」按鈕；新增 `testNotification`、`rescheduleAlarms` actions。
+- 診斷包預覽：選項頁可先預覽去識別化 JSON 再複製或下載。
+- Debug 日誌增強：分類篩選、關鍵字搜尋、匯出 JSON、可設定保留時數（`debugLogRetentionHours`，0–720 小時，0 表示不自動清除）。
+- 每週任務 ID 自動偵測：`weeklyTaskAutoDetect`（預設開啟）從任務列表頁與 `do=view/apply/draw` 連結找出可領取的任務 ID，失敗時 fallback 至 `weeklyTaskId`；新增 `extractWeeklyTaskIds()`。
+- 站點設定檔（多站點）：可新增／切換／刪除多個 Discuz! 站點設定檔，各站點保留獨立簽到狀態、歷史、每週歷史、重試與頁面訊號資料；切換站點時透過 `apk_tw_site_data` 快照切換，備份檔同步包含站點資料。
+- 可設定的簽到外掛：新增 `signInButtonSelector`（預設 `#my_amupper`）與 `signInPluginPath`（預設 `/plugin.php?id=dsu_amupper:pper&infloat=1&ajax=1&formhash={formhash}`），支援不同簽到按鈕與外掛路徑；`probeSignInHtml` 支援自訂 selector。
+- 近 90 天簽到熱力圖與摘要（`buildHistoryHeatmap`）。
+- 週末略過自動簽到（`skipWeekends`）：自動排程、啟動補簽與非手動觸發在週末略過，排程自動順延至週一。
+- F22 fixture 測試骨架：`tests/fixtures.test.js` 與 `tests/fixtures/README.md`；放入去識別化實站樣本後自動驗證解析結果（目前無樣本時略過）。
+- CI 新增 `npm run lint:firefox`（`web-ext lint`）檢查 Firefox 套件。
+
+### Changed
+
+- `exportData`／`importData` 加入 `siteData`，備份可保留多站點歷史與狀態；匯入支援覆蓋或合併。
+- `settings` 新增 `siteProfiles` 正規化，`saveSettings` 驗證 `signInButtonSelector`／`signInPluginPath`。
+- 選項頁與 popup 預設設定同步新增 `skipWeekends`、`autoBackupRetentionCount`、`debugLogRetentionHours`、`signInButtonSelector`、`signInPluginPath`。
+- 選項頁歷史月曆下方新增歷史列表與熱力圖；Debug 日誌與簽到日誌分開呈現。
+- 四語系（`zh_TW`、`en`、`zh_CN`、`ja`）同步新增所有新文案，並維持 placeholder 一致性測試。
+
+### Fixed
+
+- 修正右鍵選單重複 id 的 `Unchecked runtime.lastError: Cannot create item with duplicate id apk-tw-manual-signin`：序列化選單與站點整合佇列，並於 Chrome callback 讀取 `runtime.lastError`、Firefox 以 Promise catch 處理。
+- 修正缺少權限時右鍵「檢查狀態」誤顯示未登入，改為顯示權限提示。
+
+### Blocked
+
+- F22 實站 fixtures 仍需使用者提供去識別化樣本；已提供 `tests/fixtures.test.js` 骨架與 `npm run sanitize:fixture` 工具。
+
 ## [2.0.0] - 2026-12-23
 
 ### Added
@@ -140,6 +174,7 @@
 - 修正「今日已簽到」早退時跳過每週積分領取的問題。
 - 所有背景請求加上逾時與重試。
 
+[2.1.0]: https://github.com/js0935/APK_TW_SignIn_Extension/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/js0935/APK_TW_SignIn_Extension/compare/v1.6.0...v2.0.0
 [1.6.0]: https://github.com/js0935/APK_TW_SignIn_Extension/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/js0935/APK_TW_SignIn_Extension/compare/v1.4.0...v1.5.0

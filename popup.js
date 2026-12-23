@@ -14,6 +14,7 @@ const DEFAULT_SETTINGS = {
   randomDelayMinutes: 0,
   weeklyTaskEnabled: true,
   weeklyTaskId: '7',
+  weeklyTaskAutoDetect: true,
   weeklyTaskTime: '00:10',
   contentScriptSignIn: true,
   contentScriptScope: 'all',
@@ -26,9 +27,14 @@ const DEFAULT_SETTINGS = {
   logRetentionCount: 50,
   historyRetentionDays: 180,
   autoBackupEnabled: true,
+  autoBackupRetentionCount: 3,
+  skipWeekends: false,
   siteChangeGuardEnabled: true,
   debugMode: false,
-  siteBaseUrl: 'https://apk.tw'
+  debugLogRetentionHours: 0,
+  siteBaseUrl: 'https://apk.tw',
+  signInButtonSelector: '#my_amupper',
+  signInPluginPath: '/plugin.php?id=dsu_amupper:pper&infloat=1&ajax=1&formhash={formhash}'
 };
 const LIVE_SYNC_KEYS = new Set([
   'apk_tw_logs',

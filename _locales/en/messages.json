@@ -1,245 +1,1158 @@
 {
-  "extName": { "message": "APK.TW Auto Sign-In" },
-  "extDesc": { "message": "Automatically perform daily sign-in and weekly reward claims on the APK.TW forum" },
-  "popupHeading": { "message": "🤖 APK.TW Auto Sign-In" },
-  "popupSubtitle": { "message": "Automated daily sign-in tool" },
-  "statusLogin": { "message": "Login" },
-  "statusSignin": { "message": "Sign-in" },
-  "statusWeekly": { "message": "Weekly reward" },
-  "statusLastSignin": { "message": "Last sign-in" },
-  "statusNextSignin": { "message": "Next auto sign-in" },
-  "statusNextRetry": { "message": "Next auto retry" },
-  "statStreak": { "message": "Day streak" },
-  "statMonth": { "message": "This month" },
-  "statTotal": { "message": "Total days" },
-  "btnCheckStatus": { "message": "Check status" },
-  "btnManualSignin": { "message": "Sign in now" },
-  "btnClaimWeekly": { "message": "Claim weekly reward" },
-  "btnOpenApk": { "message": "Open APK.TW" },
-  "settingsTitle": { "message": "⚙️ Settings" },
-  "labelAutoSignin": { "message": "Auto sign-in" },
-  "labelSigninTime": { "message": "Sign-in time" },
-  "labelNotifications": { "message": "Notifications" },
-  "advancedTitle": { "message": "🛠️ Advanced settings" },
-  "labelRetryOnFailure": { "message": "Retry on failure" },
-  "labelRetryInterval": { "message": "Retry interval (minutes)" },
-  "labelRetryMaxAttempts": { "message": "Max retries per day" },
-  "labelRandomDelay": { "message": "Random delay (minutes)" },
-  "labelWeeklyEnabled": { "message": "Auto claim weekly reward" },
-  "labelWeeklyTaskId": { "message": "Weekly task ID" },
-  "labelContentScript": { "message": "Catch-up sign-in while browsing" },
-  "btnExportData": { "message": "Export" },
-  "btnImportData": { "message": "Import" },
-  "btnCopyDiagnostics": { "message": "Copy diagnostics" },
-  "logsTitle": { "message": "📋 Sign-in log" },
-  "btnClearLogs": { "message": "Clear log" },
-  "loading": { "message": "Loading..." },
-  "loadingLogs": { "message": "Loading..." },
-  "noLogs": { "message": "No log entries yet" },
-  "statusChecking": { "message": "Checking..." },
-  "loggedIn": { "message": "Signed in" },
-  "notLoggedIn": { "message": "Not logged in (click to sign in)" },
-  "notLoggedInShort": { "message": "Not logged in" },
-  "signedIn": { "message": "Signed in" },
-  "notSignedIn": { "message": "Not signed in" },
-  "notSignedFailed": { "message": "Not signed in (last attempt failed)" },
-  "notSignedUnverified": { "message": "Not signed in (unverified)" },
-  "weeklyClaimed": { "message": "Claimed this week" },
-  "weeklyPending": { "message": "Not claimed yet" },
-  "noRecord": { "message": "No record" },
-  "notSet": { "message": "Not set" },
-  "calculating": { "message": "Calculating..." },
-  "checking": { "message": "Checking..." },
-  "signingIn": { "message": "Signing in..." },
-  "claiming": { "message": "Claiming..." },
-  "signedAlready": { "message": "Already signed in today" },
-  "signInSuccess": { "message": "Sign-in successful!" },
-  "signInFailed": { "message": "Sign-in failed: $ERROR$", "placeholders": { "error": { "content": "$1" } } },
-  "weeklyFailedSuffix": { "message": " (weekly reward failed: $ERROR$)", "placeholders": { "error": { "content": "$1" } } },
-  "weeklyAlready": { "message": "Already claimed this week" },
-  "weeklySuccess": { "message": "Weekly reward claimed!" },
-  "claimFailed": { "message": "Claim failed: $ERROR$", "placeholders": { "error": { "content": "$1" } } },
-  "settingsSaved": { "message": "Settings saved" },
-  "settingsSaveFailed": { "message": "Failed to save settings: $ERROR$", "placeholders": { "error": { "content": "$1" } } },
-  "statusCheckFailed": { "message": "Status check failed: $ERROR$", "placeholders": { "error": { "content": "$1" } } },
-  "loadFailed": { "message": "Failed to load data: $ERROR$", "placeholders": { "error": { "content": "$1" } } },
-  "logsCleared": { "message": "Log cleared" },
-  "clearLogsFailed": { "message": "Failed to clear log" },
-  "openFailed": { "message": "Failed to open website: $ERROR$", "placeholders": { "error": { "content": "$1" } } },
-  "openLoginFailed": { "message": "Failed to open login page: $ERROR$", "placeholders": { "error": { "content": "$1" } } },
-  "exported": { "message": "Backup exported" },
-  "exportFailed": { "message": "Export failed: $ERROR$", "placeholders": { "error": { "content": "$1" } } },
-  "importConfirm": { "message": "Importing will overwrite current settings, log and history. Continue?" },
-  "importInvalidJson": { "message": "Import failed: file is not valid JSON" },
-  "importFailed": { "message": "Import failed: $ERROR$", "placeholders": { "error": { "content": "$1" } } },
-  "importDone": { "message": "Imported (settings $SETTINGS$, $LOGS$ log entries, $HISTORY$ history entries)", "placeholders": { "settings": { "content": "$1" }, "logs": { "content": "$2" }, "history": { "content": "$3" } } },
-  "diagnosticsCopied": { "message": "Diagnostics copied to clipboard" },
-  "diagnosticsFailed": { "message": "Failed to copy diagnostics: $ERROR$", "placeholders": { "error": { "content": "$1" } } },
-  "diagnosticsFetchFailed": { "message": "Failed to get diagnostics" },
-  "unknownError": { "message": "Unknown error" },
-  "notifySignInTitle": { "message": "APK.TW Auto Sign-In" },
-  "notifySignInFailedTitle": { "message": "APK.TW sign-in failed" },
-  "notifyNotLoggedIn": { "message": "Not logged in, cannot sign in" },
-  "notifySignInAlready": { "message": "Already signed in today" },
-  "notifySignInSuccess": { "message": "Sign-in successful!" },
-  "notifyWeeklyAlready": { "message": " (weekly reward already claimed)" },
-  "notifyWeeklyClaimed": { "message": " (weekly reward claimed)" },
-  "notifyWeeklyFailed": { "message": " (weekly reward failed: $ERROR$)", "placeholders": { "error": { "content": "$1" } } },
-  "cmdOpenPopup": { "message": "Open the extension popup" },
-  "cmdManualSignIn": { "message": "Run APK.TW sign-in now" },
-  "menuManualSignIn": { "message": "APK.TW: Sign in now" },
-  "menuCheckStatus": { "message": "APK.TW: Check sign-in status" },
-  "menuOpenForum": { "message": "APK.TW: Open forum" },
-  "notifyStatusTitle": { "message": "APK.TW sign-in status" },
-  "notifyStatusNotSigned": { "message": "Not signed in yet today" },
-  "notifyReminderTitle": { "message": "APK.TW not signed in yet" },
-  "notifyReminderBody": { "message": "You have not signed in today. Open the extension to sign in now." },
-  "labelUseTaipeiTime": { "message": "Use Taipei time (Asia/Taipei)" },
-  "labelReminderEnabled": { "message": "Unsigned reminder" },
-  "labelReminderTime": { "message": "Reminder time" },
-  "labelTheme": { "message": "Theme" },
-  "themeSystem": { "message": "Follow system" },
-  "themeLight": { "message": "Light" },
-  "themeDark": { "message": "Dark" },
-  "labelContentScriptScope": { "message": "Content script trigger scope" },
-  "scopeAllPages": { "message": "All APK.TW pages" },
-  "scopeForumOnly": { "message": "forum.php only" },
-  "statusNextReminder": { "message": "Next unsigned reminder" },
-  "logFilterAll": { "message": "All" },
-  "logFilterSuccess": { "message": "Success" },
-  "logFilterError": { "message": "Failed" },
-  "logSearchPlaceholder": { "message": "Search log..." },
-  "noMatchingLogs": { "message": "No log entries match the filter" },
-  "notifyBtnSignIn": { "message": "Sign in now" },
-  "notifyBtnOpenForum": { "message": "Open forum" },
-  "notifySiteChangedTitle": { "message": "APK.TW may have changed its site" },
+  "extName": {
+    "message": "APK.TW Auto Sign-In"
+  },
+  "extDesc": {
+    "message": "Automatically perform daily sign-in and weekly reward claims on the APK.TW forum"
+  },
+  "popupHeading": {
+    "message": "🤖 APK.TW Auto Sign-In"
+  },
+  "popupSubtitle": {
+    "message": "Automated daily sign-in tool"
+  },
+  "statusLogin": {
+    "message": "Login"
+  },
+  "statusSignin": {
+    "message": "Sign-in"
+  },
+  "statusWeekly": {
+    "message": "Weekly reward"
+  },
+  "statusLastSignin": {
+    "message": "Last sign-in"
+  },
+  "statusNextSignin": {
+    "message": "Next auto sign-in"
+  },
+  "statusNextRetry": {
+    "message": "Next auto retry"
+  },
+  "statStreak": {
+    "message": "Day streak"
+  },
+  "statMonth": {
+    "message": "This month"
+  },
+  "statTotal": {
+    "message": "Total days"
+  },
+  "btnCheckStatus": {
+    "message": "Check status"
+  },
+  "btnManualSignin": {
+    "message": "Sign in now"
+  },
+  "btnClaimWeekly": {
+    "message": "Claim weekly reward"
+  },
+  "btnOpenApk": {
+    "message": "Open APK.TW"
+  },
+  "settingsTitle": {
+    "message": "⚙️ Settings"
+  },
+  "labelAutoSignin": {
+    "message": "Auto sign-in"
+  },
+  "labelSigninTime": {
+    "message": "Sign-in time"
+  },
+  "labelNotifications": {
+    "message": "Notifications"
+  },
+  "advancedTitle": {
+    "message": "🛠️ Advanced settings"
+  },
+  "labelRetryOnFailure": {
+    "message": "Retry on failure"
+  },
+  "labelRetryInterval": {
+    "message": "Retry interval (minutes)"
+  },
+  "labelRetryMaxAttempts": {
+    "message": "Max retries per day"
+  },
+  "labelRandomDelay": {
+    "message": "Random delay (minutes)"
+  },
+  "labelWeeklyEnabled": {
+    "message": "Auto claim weekly reward"
+  },
+  "labelWeeklyTaskId": {
+    "message": "Weekly task ID"
+  },
+  "labelContentScript": {
+    "message": "Catch-up sign-in while browsing"
+  },
+  "btnExportData": {
+    "message": "Export"
+  },
+  "btnImportData": {
+    "message": "Import"
+  },
+  "btnCopyDiagnostics": {
+    "message": "Copy diagnostics"
+  },
+  "logsTitle": {
+    "message": "📋 Sign-in log"
+  },
+  "btnClearLogs": {
+    "message": "Clear log"
+  },
+  "loading": {
+    "message": "Loading..."
+  },
+  "loadingLogs": {
+    "message": "Loading..."
+  },
+  "noLogs": {
+    "message": "No log entries yet"
+  },
+  "statusChecking": {
+    "message": "Checking..."
+  },
+  "loggedIn": {
+    "message": "Signed in"
+  },
+  "notLoggedIn": {
+    "message": "Not logged in (click to sign in)"
+  },
+  "notLoggedInShort": {
+    "message": "Not logged in"
+  },
+  "signedIn": {
+    "message": "Signed in"
+  },
+  "notSignedIn": {
+    "message": "Not signed in"
+  },
+  "notSignedFailed": {
+    "message": "Not signed in (last attempt failed)"
+  },
+  "notSignedUnverified": {
+    "message": "Not signed in (unverified)"
+  },
+  "weeklyClaimed": {
+    "message": "Claimed this week"
+  },
+  "weeklyPending": {
+    "message": "Not claimed yet"
+  },
+  "noRecord": {
+    "message": "No record"
+  },
+  "notSet": {
+    "message": "Not set"
+  },
+  "calculating": {
+    "message": "Calculating..."
+  },
+  "checking": {
+    "message": "Checking..."
+  },
+  "signingIn": {
+    "message": "Signing in..."
+  },
+  "claiming": {
+    "message": "Claiming..."
+  },
+  "signedAlready": {
+    "message": "Already signed in today"
+  },
+  "signInSuccess": {
+    "message": "Sign-in successful!"
+  },
+  "signInFailed": {
+    "message": "Sign-in failed: $ERROR$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "weeklyFailedSuffix": {
+    "message": " (weekly reward failed: $ERROR$)",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "weeklyAlready": {
+    "message": "Already claimed this week"
+  },
+  "weeklySuccess": {
+    "message": "Weekly reward claimed!"
+  },
+  "claimFailed": {
+    "message": "Claim failed: $ERROR$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "settingsSaved": {
+    "message": "Settings saved"
+  },
+  "settingsSaveFailed": {
+    "message": "Failed to save settings: $ERROR$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "statusCheckFailed": {
+    "message": "Status check failed: $ERROR$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "loadFailed": {
+    "message": "Failed to load data: $ERROR$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "logsCleared": {
+    "message": "Log cleared"
+  },
+  "clearLogsFailed": {
+    "message": "Failed to clear log"
+  },
+  "openFailed": {
+    "message": "Failed to open website: $ERROR$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "openLoginFailed": {
+    "message": "Failed to open login page: $ERROR$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "exported": {
+    "message": "Backup exported"
+  },
+  "exportFailed": {
+    "message": "Export failed: $ERROR$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "importConfirm": {
+    "message": "Importing will overwrite current settings, log and history. Continue?"
+  },
+  "importInvalidJson": {
+    "message": "Import failed: file is not valid JSON"
+  },
+  "importFailed": {
+    "message": "Import failed: $ERROR$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "importDone": {
+    "message": "Imported (settings $SETTINGS$, $LOGS$ log entries, $HISTORY$ history entries)",
+    "placeholders": {
+      "settings": {
+        "content": "$1"
+      },
+      "logs": {
+        "content": "$2"
+      },
+      "history": {
+        "content": "$3"
+      }
+    }
+  },
+  "diagnosticsCopied": {
+    "message": "Diagnostics copied to clipboard"
+  },
+  "diagnosticsFailed": {
+    "message": "Failed to copy diagnostics: $ERROR$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "diagnosticsFetchFailed": {
+    "message": "Failed to get diagnostics"
+  },
+  "unknownError": {
+    "message": "Unknown error"
+  },
+  "notifySignInTitle": {
+    "message": "APK.TW Auto Sign-In"
+  },
+  "notifySignInFailedTitle": {
+    "message": "APK.TW sign-in failed"
+  },
+  "notifyNotLoggedIn": {
+    "message": "Not logged in, cannot sign in"
+  },
+  "notifySignInAlready": {
+    "message": "Already signed in today"
+  },
+  "notifySignInSuccess": {
+    "message": "Sign-in successful!"
+  },
+  "notifyWeeklyAlready": {
+    "message": " (weekly reward already claimed)"
+  },
+  "notifyWeeklyClaimed": {
+    "message": " (weekly reward claimed)"
+  },
+  "notifyWeeklyFailed": {
+    "message": " (weekly reward failed: $ERROR$)",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "cmdOpenPopup": {
+    "message": "Open the extension popup"
+  },
+  "cmdManualSignIn": {
+    "message": "Run APK.TW sign-in now"
+  },
+  "menuManualSignIn": {
+    "message": "APK.TW: Sign in now"
+  },
+  "menuCheckStatus": {
+    "message": "APK.TW: Check sign-in status"
+  },
+  "menuOpenForum": {
+    "message": "APK.TW: Open forum"
+  },
+  "notifyStatusTitle": {
+    "message": "APK.TW sign-in status"
+  },
+  "notifyStatusNotSigned": {
+    "message": "Not signed in yet today"
+  },
+  "notifyReminderTitle": {
+    "message": "APK.TW not signed in yet"
+  },
+  "notifyReminderBody": {
+    "message": "You have not signed in today. Open the extension to sign in now."
+  },
+  "labelUseTaipeiTime": {
+    "message": "Use Taipei time (Asia/Taipei)"
+  },
+  "labelReminderEnabled": {
+    "message": "Unsigned reminder"
+  },
+  "labelReminderTime": {
+    "message": "Reminder time"
+  },
+  "labelTheme": {
+    "message": "Theme"
+  },
+  "themeSystem": {
+    "message": "Follow system"
+  },
+  "themeLight": {
+    "message": "Light"
+  },
+  "themeDark": {
+    "message": "Dark"
+  },
+  "labelContentScriptScope": {
+    "message": "Content script trigger scope"
+  },
+  "scopeAllPages": {
+    "message": "All APK.TW pages"
+  },
+  "scopeForumOnly": {
+    "message": "forum.php only"
+  },
+  "statusNextReminder": {
+    "message": "Next unsigned reminder"
+  },
+  "logFilterAll": {
+    "message": "All"
+  },
+  "logFilterSuccess": {
+    "message": "Success"
+  },
+  "logFilterError": {
+    "message": "Failed"
+  },
+  "logSearchPlaceholder": {
+    "message": "Search log..."
+  },
+  "noMatchingLogs": {
+    "message": "No log entries match the filter"
+  },
+  "notifyBtnSignIn": {
+    "message": "Sign in now"
+  },
+  "notifyBtnOpenForum": {
+    "message": "Open forum"
+  },
+  "notifySiteChangedTitle": {
+    "message": "APK.TW may have changed its site"
+  },
   "notifySiteChangedBody": {
     "message": "Could not recognize the sign-in page $COUNT$ times in a row, so automatic retries are paused. Check diagnostics or wait for an extension update.",
-    "placeholders": { "count": { "content": "$1" } }
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
   },
   "siteChangedError": {
     "message": "APK.TW may have changed its site, so automatic sign-in is paused. Check advanced settings or diagnostics and clear the guard."
   },
-  "notifyWeeklyTaskFailedTitle": { "message": "APK.TW weekly reward failed" },
-  "notifyWeeklyClaimedOnly": { "message": "Weekly reward claimed" },
-  "statusNextWeeklyTask": { "message": "Next weekly task" },
-  "statusNextWeeklyRetry": { "message": "Next weekly task retry" },
-  "statusSiteChanged": { "message": "Site-change guard" },
-  "labelRetryBackoff": { "message": "Exponential backoff" },
-  "labelRetryCutoffEnabled": { "message": "Daily retry cutoff" },
-  "labelRetryCutoffTime": { "message": "Retry cutoff time" },
-  "labelWeeklyTaskTime": { "message": "Weekly task time (Monday)" },
-  "labelQuietHoursEnabled": { "message": "Quiet hours" },
-  "labelQuietHoursStart": { "message": "Quiet hours start" },
-  "labelQuietHoursEnd": { "message": "Quiet hours end" },
-  "labelLogRetentionCount": { "message": "Log entries to keep" },
-  "labelHistoryRetentionDays": { "message": "History days to keep" },
-  "labelAutoBackupEnabled": { "message": "Weekly automatic backup" },
-  "labelSiteChangeGuardEnabled": { "message": "Site-change guard" },
-  "btnClearSiteGuard": { "message": "Clear site-change guard" },
-  "labelImportMode": { "message": "Import mode" },
-  "importModeReplace": { "message": "Replace existing data" },
-  "importModeMerge": { "message": "Merge with existing data" },
-  "btnBackupNow": { "message": "Back up now" },
-  "btnRestoreBackup": { "message": "Restore backup" },
-  "backupInfoNone": { "message": "No automatic backup yet" },
-  "backupInfoAt": { "message": "Last automatic backup: $TIME$", "placeholders": { "time": { "content": "$1" } } },
-  "clearSiteGuardFailed": { "message": "Failed to clear site-change guard: $ERROR$", "placeholders": { "error": { "content": "$1" } } },
-  "siteGuardCleared": { "message": "Site-change guard cleared" },
-  "backupFailed": { "message": "Backup failed: $ERROR$", "placeholders": { "error": { "content": "$1" } } },
-  "backupDone": { "message": "Automatic backup created" },
-  "restoreConfirm": { "message": "Restoring the automatic backup will overwrite current settings, log and history. Continue?" },
-  "restoreFailed": { "message": "Restore failed: $ERROR$", "placeholders": { "error": { "content": "$1" } } },
-  "restoreDone": { "message": "Restored from automatic backup" },
-  "importConfirmMerge": { "message": "Importing will merge into current settings, log and history. Continue?" },
-  "btnOpenOptions": { "message": "Open full options" },
-  "optionsTitle": { "message": "Options" },
-  "optionsSubtitle": { "message": "APK.TW Auto Sign-In: all settings, history calendar and statistics" },
-  "btnRefresh": { "message": "Refresh" },
-  "refreshed": { "message": "Refreshed" },
-  "sectionStatus": { "message": "Status summary" },
-  "sectionSettings": { "message": "General settings" },
-  "sectionRetryWeekly": { "message": "Retry & weekly task" },
-  "sectionHistory": { "message": "Sign-in history calendar" },
-  "sectionWeeklyStats": { "message": "Weekly claim statistics" },
-  "sectionDataPrivacy": { "message": "Data & privacy" },
-  "sectionDebug": { "message": "Debug mode & diagnostics" },
-  "btnPrevMonth": { "message": "Previous month" },
-  "btnNextMonth": { "message": "Next month" },
-  "btnCurrentMonth": { "message": "This month" },
-  "weekdayMon": { "message": "Mon" },
-  "weekdayTue": { "message": "Tue" },
-  "weekdayWed": { "message": "Wed" },
-  "weekdayThu": { "message": "Thu" },
-  "weekdayFri": { "message": "Fri" },
-  "weekdaySat": { "message": "Sat" },
-  "weekdaySun": { "message": "Sun" },
-  "calendarLegendSigned": { "message": "Signed in" },
-  "calendarLegendMissed": { "message": "Not signed in" },
-  "calendarLegendToday": { "message": "Today" },
-  "monthlyReportSignedDays": { "message": "Signed days" },
-  "monthlyReportTrackedDays": { "message": "Tracked days" },
-  "monthlyReportMissedDays": { "message": "Missed days" },
-  "monthlyReportRate": { "message": "Success rate" },
-  "btnExportMonthCsv": { "message": "Export month CSV" },
-  "btnExportHistoryCsv": { "message": "Export history CSV" },
-  "btnExportWeeklyCsv": { "message": "Export weekly CSV" },
-  "weeklyStatTotal": { "message": "Total claimed weeks" },
-  "weeklyStatStreak": { "message": "Current weekly streak" },
-  "weeklyStatBest": { "message": "Best weekly streak" },
-  "weeklyStatMonth": { "message": "Claims this month" },
-  "weeklyStatLast": { "message": "Last claimed week" },
-  "weeklyRecentTitle": { "message": "Last 8 weeks" },
-  "weeklyCellClaimed": { "message": "Claimed" },
-  "weeklyCellMissed": { "message": "Missed" },
-  "backupTitle": { "message": "Backup" },
-  "labelDebugMode": { "message": "Debug mode (record debug log)" },
-  "debugLogsTitle": { "message": "Debug log" },
-  "debugLogsEmpty": { "message": "No debug entries yet (enable Debug mode to start recording)" },
-  "btnRefreshDebugLogs": { "message": "Refresh debug log" },
-  "btnClearDebugLogs": { "message": "Clear debug log" },
-  "btnCopyDiagnosticsBundle": { "message": "Copy sanitized diagnostics" },
-  "btnDownloadDiagnosticsBundle": { "message": "Download sanitized diagnostics" },
+  "notifyWeeklyTaskFailedTitle": {
+    "message": "APK.TW weekly reward failed"
+  },
+  "notifyWeeklyClaimedOnly": {
+    "message": "Weekly reward claimed"
+  },
+  "statusNextWeeklyTask": {
+    "message": "Next weekly task"
+  },
+  "statusNextWeeklyRetry": {
+    "message": "Next weekly task retry"
+  },
+  "statusSiteChanged": {
+    "message": "Site-change guard"
+  },
+  "labelRetryBackoff": {
+    "message": "Exponential backoff"
+  },
+  "labelRetryCutoffEnabled": {
+    "message": "Daily retry cutoff"
+  },
+  "labelRetryCutoffTime": {
+    "message": "Retry cutoff time"
+  },
+  "labelWeeklyTaskTime": {
+    "message": "Weekly task time (Monday)"
+  },
+  "labelQuietHoursEnabled": {
+    "message": "Quiet hours"
+  },
+  "labelQuietHoursStart": {
+    "message": "Quiet hours start"
+  },
+  "labelQuietHoursEnd": {
+    "message": "Quiet hours end"
+  },
+  "labelLogRetentionCount": {
+    "message": "Log entries to keep"
+  },
+  "labelHistoryRetentionDays": {
+    "message": "History days to keep"
+  },
+  "labelAutoBackupEnabled": {
+    "message": "Weekly automatic backup"
+  },
+  "labelSiteChangeGuardEnabled": {
+    "message": "Site-change guard"
+  },
+  "btnClearSiteGuard": {
+    "message": "Clear site-change guard"
+  },
+  "labelImportMode": {
+    "message": "Import mode"
+  },
+  "importModeReplace": {
+    "message": "Replace existing data"
+  },
+  "importModeMerge": {
+    "message": "Merge with existing data"
+  },
+  "btnBackupNow": {
+    "message": "Back up now"
+  },
+  "btnRestoreBackup": {
+    "message": "Restore backup"
+  },
+  "backupInfoNone": {
+    "message": "No automatic backup yet"
+  },
+  "backupInfoAt": {
+    "message": "Last automatic backup: $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1"
+      }
+    }
+  },
+  "clearSiteGuardFailed": {
+    "message": "Failed to clear site-change guard: $ERROR$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "siteGuardCleared": {
+    "message": "Site-change guard cleared"
+  },
+  "backupFailed": {
+    "message": "Backup failed: $ERROR$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "backupDone": {
+    "message": "Automatic backup created"
+  },
+  "restoreConfirm": {
+    "message": "Restoring the automatic backup will overwrite current settings, log and history. Continue?"
+  },
+  "restoreFailed": {
+    "message": "Restore failed: $ERROR$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "restoreDone": {
+    "message": "Restored from automatic backup"
+  },
+  "importConfirmMerge": {
+    "message": "Importing will merge into current settings, log and history. Continue?"
+  },
+  "btnOpenOptions": {
+    "message": "Open full options"
+  },
+  "optionsTitle": {
+    "message": "Options"
+  },
+  "optionsSubtitle": {
+    "message": "APK.TW Auto Sign-In: all settings, history calendar and statistics"
+  },
+  "btnRefresh": {
+    "message": "Refresh"
+  },
+  "refreshed": {
+    "message": "Refreshed"
+  },
+  "sectionStatus": {
+    "message": "Status summary"
+  },
+  "sectionSettings": {
+    "message": "General settings"
+  },
+  "sectionRetryWeekly": {
+    "message": "Retry & weekly task"
+  },
+  "sectionHistory": {
+    "message": "Sign-in history calendar"
+  },
+  "sectionWeeklyStats": {
+    "message": "Weekly claim statistics"
+  },
+  "sectionDataPrivacy": {
+    "message": "Data & privacy"
+  },
+  "sectionDebug": {
+    "message": "Debug mode & diagnostics"
+  },
+  "btnPrevMonth": {
+    "message": "Previous month"
+  },
+  "btnNextMonth": {
+    "message": "Next month"
+  },
+  "btnCurrentMonth": {
+    "message": "This month"
+  },
+  "weekdayMon": {
+    "message": "Mon"
+  },
+  "weekdayTue": {
+    "message": "Tue"
+  },
+  "weekdayWed": {
+    "message": "Wed"
+  },
+  "weekdayThu": {
+    "message": "Thu"
+  },
+  "weekdayFri": {
+    "message": "Fri"
+  },
+  "weekdaySat": {
+    "message": "Sat"
+  },
+  "weekdaySun": {
+    "message": "Sun"
+  },
+  "calendarLegendSigned": {
+    "message": "Signed in"
+  },
+  "calendarLegendMissed": {
+    "message": "Not signed in"
+  },
+  "calendarLegendToday": {
+    "message": "Today"
+  },
+  "monthlyReportSignedDays": {
+    "message": "Signed days"
+  },
+  "monthlyReportTrackedDays": {
+    "message": "Tracked days"
+  },
+  "monthlyReportMissedDays": {
+    "message": "Missed days"
+  },
+  "monthlyReportRate": {
+    "message": "Success rate"
+  },
+  "btnExportMonthCsv": {
+    "message": "Export month CSV"
+  },
+  "btnExportHistoryCsv": {
+    "message": "Export history CSV"
+  },
+  "btnExportWeeklyCsv": {
+    "message": "Export weekly CSV"
+  },
+  "weeklyStatTotal": {
+    "message": "Total claimed weeks"
+  },
+  "weeklyStatStreak": {
+    "message": "Current weekly streak"
+  },
+  "weeklyStatBest": {
+    "message": "Best weekly streak"
+  },
+  "weeklyStatMonth": {
+    "message": "Claims this month"
+  },
+  "weeklyStatLast": {
+    "message": "Last claimed week"
+  },
+  "weeklyRecentTitle": {
+    "message": "Last 8 weeks"
+  },
+  "weeklyCellClaimed": {
+    "message": "Claimed"
+  },
+  "weeklyCellMissed": {
+    "message": "Missed"
+  },
+  "backupTitle": {
+    "message": "Backup"
+  },
+  "labelDebugMode": {
+    "message": "Debug mode (record debug log)"
+  },
+  "debugLogsTitle": {
+    "message": "Debug log"
+  },
+  "debugLogsEmpty": {
+    "message": "No debug entries yet (enable Debug mode to start recording)"
+  },
+  "btnRefreshDebugLogs": {
+    "message": "Refresh debug log"
+  },
+  "btnClearDebugLogs": {
+    "message": "Clear debug log"
+  },
+  "btnCopyDiagnosticsBundle": {
+    "message": "Copy sanitized diagnostics"
+  },
+  "btnDownloadDiagnosticsBundle": {
+    "message": "Download sanitized diagnostics"
+  },
   "privacyNote": {
     "message": "The diagnostics bundle automatically removes cookies, formhash, tokens, e-mail addresses and other sensitive data."
   },
-  "diagnosticsBundleCopied": { "message": "Sanitized diagnostics copied to clipboard" },
-  "diagnosticsBundleDownloaded": { "message": "Sanitized diagnostics downloaded" },
-  "debugLogsCleared": { "message": "Debug log cleared" },
-  "clearDebugLogsFailed": { "message": "Failed to clear debug log" },
+  "diagnosticsBundleCopied": {
+    "message": "Sanitized diagnostics copied to clipboard"
+  },
+  "diagnosticsBundleDownloaded": {
+    "message": "Sanitized diagnostics downloaded"
+  },
+  "debugLogsCleared": {
+    "message": "Debug log cleared"
+  },
+  "clearDebugLogsFailed": {
+    "message": "Failed to clear debug log"
+  },
   "siteChangeDetectedNotice": {
     "message": "The site may have changed; automatic sign-in and retries are paused."
   },
-  "historyExportDone": { "message": "CSV exported" },
+  "historyExportDone": {
+    "message": "CSV exported"
+  },
   "historyExportFailed": {
     "message": "CSV export failed: $ERROR$",
-    "placeholders": { "error": { "content": "$1" } }
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
   },
-  "statusSite": { "message": "Site" },
-  "defaultSiteUrl": { "message": "https://apk.tw" },
-  "permissionRequired": { "message": "Permissions are required for full functionality" },
-  "btnGrantPermissions": { "message": "Grant permissions" },
-  "btnGrantCookies": { "message": "Grant cookie permission" },
-  "btnGrantSitePermission": { "message": "Grant site permission" },
-  "permissionDenied": { "message": "Required permission was not granted" },
-  "permissionsGranted": { "message": "Permissions granted" },
+  "statusSite": {
+    "message": "Site"
+  },
+  "defaultSiteUrl": {
+    "message": "https://apk.tw"
+  },
+  "permissionRequired": {
+    "message": "Permissions are required for full functionality"
+  },
+  "btnGrantPermissions": {
+    "message": "Grant permissions"
+  },
+  "btnGrantCookies": {
+    "message": "Grant cookie permission"
+  },
+  "btnGrantSitePermission": {
+    "message": "Grant site permission"
+  },
+  "permissionDenied": {
+    "message": "Required permission was not granted"
+  },
+  "permissionsGranted": {
+    "message": "Permissions granted"
+  },
   "permissionRequestFailed": {
     "message": "Failed to request permission: $ERROR$",
-    "placeholders": { "error": { "content": "$1" } }
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
   },
-  "cookiePermissionRequired": { "message": "Please grant cookie permission" },
-  "sitePermissionRequired": { "message": "Please grant site access permission" },
+  "cookiePermissionRequired": {
+    "message": "Please grant cookie permission"
+  },
+  "sitePermissionRequired": {
+    "message": "Please grant site access permission"
+  },
   "cookiePermissionRequiredError": {
     "message": "Cookie permission is required to sign in"
   },
   "sitePermissionRequiredError": {
     "message": "Site access permission is required to sign in"
   },
-  "labelSiteBaseUrl": { "message": "Site URL" },
+  "labelSiteBaseUrl": {
+    "message": "Site URL"
+  },
   "siteBaseUrlHint": {
     "message": "Supports Discuz! sites with the dsu_amupper sign-in plugin (https://). After changing the site, grant site and cookie permissions again."
   },
   "invalidSiteBaseUrl": {
     "message": "Invalid site URL (must start with https://)"
+  },
+  "historyListTitle": {
+    "message": "History entries"
+  },
+  "historyEmpty": {
+    "message": "No sign-in history yet"
+  },
+  "btnDelete": {
+    "message": "Delete"
+  },
+  "btnClearHistory": {
+    "message": "Clear sign-in history"
+  },
+  "historyClearConfirm": {
+    "message": "Clear all sign-in history?"
+  },
+  "historyCleared": {
+    "message": "Sign-in history cleared"
+  },
+  "historyClearedFailed": {
+    "message": "Failed to clear sign-in history"
+  },
+  "historyEntryDeleted": {
+    "message": "History entry deleted"
+  },
+  "historyEntryDeleteFailed": {
+    "message": "Failed to delete history entry: $ERROR$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "weeklyHistoryTitle": {
+    "message": "Weekly history"
+  },
+  "weeklyHistoryEmpty": {
+    "message": "No weekly claim history yet"
+  },
+  "btnClearWeeklyHistory": {
+    "message": "Clear weekly history"
+  },
+  "weeklyHistoryClearConfirm": {
+    "message": "Clear all weekly history?"
+  },
+  "weeklyHistoryCleared": {
+    "message": "Weekly history cleared"
+  },
+  "weeklyHistoryClearedFailed": {
+    "message": "Failed to clear weekly history"
+  },
+  "weeklyEntryDeleted": {
+    "message": "Weekly history entry deleted"
+  },
+  "weeklyEntryDeleteFailed": {
+    "message": "Failed to delete weekly history entry: $ERROR$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "btnRefreshLogs": {
+    "message": "Refresh logs"
+  },
+  "logsClearConfirm": {
+    "message": "Clear all sign-in logs?"
+  },
+  "dataManagementTitle": {
+    "message": "Data management"
+  },
+  "btnClearAutoBackup": {
+    "message": "Clear auto backup"
+  },
+  "autoBackupClearConfirm": {
+    "message": "Clear the auto backup?"
+  },
+  "autoBackupCleared": {
+    "message": "Auto backup cleared"
+  },
+  "autoBackupClearFailed": {
+    "message": "Failed to clear auto backup"
+  },
+  "btnResetSettings": {
+    "message": "Reset settings"
+  },
+  "resetSettingsConfirm": {
+    "message": "Reset all settings to defaults?"
+  },
+  "settingsReset": {
+    "message": "Settings reset to defaults"
+  },
+  "resetSettingsFailed": {
+    "message": "Failed to reset settings: $ERROR$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "btnClearAllData": {
+    "message": "Clear all local data"
+  },
+  "clearAllDataConfirm": {
+    "message": "Clear all local data (logs, history, backups, debug logs)? Settings will not be reset."
+  },
+  "allDataCleared": {
+    "message": "All local data cleared"
+  },
+  "clearAllDataFailed": {
+    "message": "Failed to clear local data: $ERROR$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "triggerAuto": {
+    "message": "Auto"
+  },
+  "triggerManual": {
+    "message": "Manual"
+  },
+  "triggerStartup": {
+    "message": "Startup catch-up"
+  },
+  "triggerRetry": {
+    "message": "Retry"
+  },
+  "triggerLogin": {
+    "message": "After login"
+  },
+  "triggerContent": {
+    "message": "On browse"
+  },
+  "triggerWeekly": {
+    "message": "Weekly task"
+  },
+  "triggerWeeklyRetry": {
+    "message": "Weekly task retry"
+  },
+  "labelCookiePermission": {
+    "message": "Cookie permission"
+  },
+  "labelSitePermission": {
+    "message": "Site permission"
+  },
+  "labelExtensionVersion": {
+    "message": "Extension version"
+  },
+  "btnTestNotification": {
+    "message": "Send test notification"
+  },
+  "btnRecheckPermissions": {
+    "message": "Recheck permissions"
+  },
+  "btnRearmAlarms": {
+    "message": "Reschedule alarms"
+  },
+  "btnPreviewDiagnosticsBundle": {
+    "message": "Preview sanitized diagnostics"
+  },
+  "diagnosticsPreviewTitle": {
+    "message": "Diagnostics preview"
+  },
+  "permissionGranted": {
+    "message": "Granted"
+  },
+  "permissionNotGranted": {
+    "message": "Not granted"
+  },
+  "notificationTestSent": {
+    "message": "Test notification sent"
+  },
+  "notificationTestFailed": {
+    "message": "Test notification failed: $ERROR$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "permissionsRefreshed": {
+    "message": "Permissions rechecked"
+  },
+  "alarmsRescheduled": {
+    "message": "Alarms rescheduled"
+  },
+  "alarmsRescheduleFailed": {
+    "message": "Failed to reschedule alarms: $ERROR$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "diagnosticsPreviewShown": {
+    "message": "Sanitized diagnostics preview generated"
+  },
+  "notifyTestTitle": {
+    "message": "APK.TW test notification"
+  },
+  "notifyTestBody": {
+    "message": "Notifications are working"
+  },
+  "labelDebugLogRetentionHours": {
+    "message": "Debug log retention hours (0 = keep all)"
+  },
+  "btnExportDebugLogs": {
+    "message": "Export debug logs"
+  },
+  "debugLogFilterAll": {
+    "message": "All categories"
+  },
+  "debugLogFilterSignin": {
+    "message": "Sign-in"
+  },
+  "debugLogFilterWeekly": {
+    "message": "Weekly task"
+  },
+  "debugLogFilterRetry": {
+    "message": "Retry"
+  },
+  "debugLogFilterSite": {
+    "message": "Page signal"
+  },
+  "debugLogFilterLog": {
+    "message": "General log"
+  },
+  "debugLogSearchPlaceholder": {
+    "message": "Search debug logs..."
+  },
+  "debugLogsNoMatch": {
+    "message": "No debug entries match the filter"
+  },
+  "debugLogsExported": {
+    "message": "Debug logs exported"
+  },
+  "debugLogsExportFailed": {
+    "message": "Failed to export debug logs: $ERROR$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "labelWeeklyTaskAutoDetect": {
+    "message": "Auto-detect weekly task ID"
+  },
+  "labelAutoBackupRetentionCount": {
+    "message": "Auto backup retention count"
+  },
+  "backupListTitle": {
+    "message": "Auto backup list"
+  },
+  "backupEmpty": {
+    "message": "No backups yet"
+  },
+  "btnRestore": {
+    "message": "Restore"
+  },
+  "backupDeleteConfirm": {
+    "message": "Delete this backup?"
+  },
+  "backupDeleted": {
+    "message": "Backup deleted"
+  },
+  "backupDeleteFailed": {
+    "message": "Failed to delete backup: $ERROR$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "backupLogCount": {
+    "message": "$COUNT$ logs",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "backupHistoryCount": {
+    "message": "$COUNT$ history entries",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "backupWeeklyCount": {
+    "message": "$COUNT$ weekly entries",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "sectionSiteProfiles": {
+    "message": "Site profiles"
+  },
+  "siteProfilesHint": {
+    "message": "Manage multiple Discuz! sites using dsu_amupper. Switching sites preserves each site’s sign-in state, history and statistics. Custom sites need site permission separately."
+  },
+  "labelSiteProfileSelect": {
+    "message": "Active site profile"
+  },
+  "labelNewProfileName": {
+    "message": "New site name"
+  },
+  "labelNewProfileUrl": {
+    "message": "New site URL"
+  },
+  "labelNewProfileTaskId": {
+    "message": "Weekly task ID"
+  },
+  "btnSwitchSiteProfile": {
+    "message": "Switch site"
+  },
+  "btnAddSiteProfile": {
+    "message": "Add / update site profile"
+  },
+  "btnDeleteSiteProfile": {
+    "message": "Delete selected site"
+  },
+  "profileSaved": {
+    "message": "Site profile saved"
+  },
+  "profileSaveFailed": {
+    "message": "Failed to save site profile: $ERROR$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "profileSwitched": {
+    "message": "Switched site"
+  },
+  "profileSwitchFailed": {
+    "message": "Failed to switch site: $ERROR$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "profileDeleted": {
+    "message": "Site profile deleted"
+  },
+  "profileDeleteFailed": {
+    "message": "Failed to delete site profile: $ERROR$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "profileDeleteConfirm": {
+    "message": "Delete this site profile and its site data?"
+  },
+  "siteAdvancedHint": {
+    "message": "Advanced: if the site uses a different sign-in plugin, adjust the sign-in button selector and plugin path (path must include {formhash})."
+  },
+  "labelSignInButtonSelector": {
+    "message": "Sign-in button selector"
+  },
+  "labelSignInPluginPath": {
+    "message": "Sign-in plugin path"
+  },
+  "heatmapTitle": {
+    "message": "Last 90 days heatmap"
+  },
+  "heatmapSummary": {
+    "message": "$SIGNED$ of last $DAYS$ days signed ($RATE$%)",
+    "placeholders": {
+      "days": {
+        "content": "$1"
+      },
+      "signed": {
+        "content": "$2"
+      },
+      "rate": {
+        "content": "$3"
+      }
+    }
+  },
+  "labelSkipWeekends": {
+    "message": "Skip auto sign-in on weekends"
   }
 }

@@ -8,6 +8,7 @@ import {
   classifySignInErrorText,
   classifyWeeklyTaskView,
   classifyWeeklyActionResult,
+  extractWeeklyTaskIds,
   probeSignInHtml
 } from '../lib/parser.js';
 
@@ -16,6 +17,28 @@ test('extractFormhash supports URL, input attribute and reversed attribute order
   assert.equal(extractFormhash('<input type="hidden" name="formhash" value="deadbeef" />'), 'deadbeef');
   assert.equal(extractFormhash('<input value="0a1b2c3d" name="formhash">'), '0a1b2c3d');
   assert.equal(extractFormhash('<div>no token</div>'), '');
+});
+
+test('probeSignInHtml supports custom sign-in button selectors', () => {
+  const html =
+    '<html><body><form><input name="formhash" value="deadbeef"></form><button id="custom-signin">簽到</button></body></html>';
+  assert.equal(probeSignInHtml(html, '#custom-signin'), 'not_signed');
+  assert.equal(probeSignInHtml(html, '.other'), 'signed');
+  const classHtml =
+    '<html><body><input name="formhash" value="deadbeef"><a class="btn signin-btn">go</a></body></html>';
+  assert.equal(probeSignInHtml(classHtml, 'a.signin-btn'), 'not_signed');
+});
+
+test('extractWeeklyTaskIds finds unique Discuz task ids from links', () => {
+  const html = `
+    <a href="home.php?mod=task&amp;do=view&amp;id=7">task 7</a>
+    <a href="home.php?mod=task&do=apply&id=12">task 12</a>
+    <a href="home.php?mod=task&do=view&id=7">dup 7</a>
+    <a href="home.php?mod=task&id=15&do=draw">task 15</a>
+    <a href="home.php?mod=task&do=view&id=notanid">bad</a>
+  `;
+  assert.deepEqual(extractWeeklyTaskIds(html), ['7', '12', '15']);
+  assert.deepEqual(extractWeeklyTaskIds('<div>no tasks</div>'), []);
 });
 
 test('extractResponseText unwraps JSON and CDATA and strips scripts', () => {

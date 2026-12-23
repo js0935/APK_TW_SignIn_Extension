@@ -5,12 +5,12 @@
 | 項目         | 內容                                                                                                                                                               |
 | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | 擴充功能名稱 | APK.TW 自動簽到 / APK.TW Auto Sign-In                                                                                                                              |
-| 版本         | 2.0.0                                                                                                                                                              |
+| 版本         | 2.1.0                                                                                                                                                              |
 | 類別         | 生產力工具（Productivity）                                                                                                                                         |
 | 語言         | 繁體中文（預設）、English、简体中文、日本語                                                                                                                        |
 | 授權         | MIT                                                                                                                                                                |
 | 隱私政策     | `PRIVACY.md`（需發佈為公開網址，例如 GitHub 頁面）                                                                                                                 |
-| 打包檔       | Chrome/Edge：`npm run package` → `dist/apk-tw-signin-extension-v2.0.0.zip`；Firefox：`npm run package:firefox` → `dist/apk-tw-signin-extension-firefox-v2.0.0.zip` |
+| 打包檔       | Chrome/Edge：`npm run package` → `dist/apk-tw-signin-extension-v2.1.0.zip`；Firefox：`npm run package:firefox` → `dist/apk-tw-signin-extension-firefox-v2.1.0.zip` |
 
 ## Chrome Web Store 上架資料
 
@@ -32,8 +32,10 @@
 > - 工具列徽章、系統通知、連續簽到統計與可設定保留期的歷史
 > - 獨立選項頁：簽到歷史月曆、月報、每週領取統計、CSV 匯出
 > - Debug 模式除錯日誌與去識別化診斷包（自動移除 cookie、formhash、token、Email）
-> - 自動備份、備份匯出／匯入（覆蓋或合併）、複製診斷資訊
-> - 支援其他使用 dsu_amupper 簽到外掛的 Discuz! 站點（逐站授權）
+> - 自動備份（可保留多份並個別還原）、備份匯出／匯入（覆蓋或合併）、診斷包預覽
+> - 支援其他使用 dsu_amupper 簽到外掛的 Discuz! 站點（逐站授權、多站點設定檔）
+> - 選項頁日誌檢視、歷史管理、一鍵清除本機資料、測試通知與健康面板
+> - 可調整簽到按鈕選擇器／外掛路徑、每週任務 ID 自動偵測、近 90 天熱力圖
 > - 可選 Cookie 權限：僅在您點擊授權後讀取登入 cookie
 > - 主題切換（跟隨系統／淺色／深色）、popup 即時同步與無障礙支援
 > - 多語系介面：繁體中文、English、简体中文、日本語
@@ -86,7 +88,7 @@
 ```bash
 npm run package:firefox
 # → dist/firefox/（未壓縮載入目錄）
-# → dist/apk-tw-signin-extension-firefox-v2.0.0.zip（AMO 上傳用）
+# → dist/apk-tw-signin-extension-firefox-v2.1.0.zip（AMO 上傳用）
 ```
 
 - `scripts/build-firefox.mjs` 以 esbuild 將 `background.js` + `lib/*` 打包為 `background.bundle.js`，並以 `scripts/firefox-manifest.mjs` 轉換 manifest：`background: { scripts: ["background.bundle.js"] }`、移除內容腳本 `world`、加入 `browser_specific_settings.gecko`（id、`strict_min_version: "142.0"`、`data_collection_permissions.required: ["none"]`）。
@@ -98,6 +100,6 @@ npm run package:firefox
 ## 發佈流程
 
 1. 更新 `CHANGELOG.md` 並同步 `manifest.json` / `package.json` 版本（`npm run version:check`）。
-2. 提交變更後建立並推送標籤：`git tag v2.0.0 && git push origin v2.0.0`。
+2. 提交變更後建立並推送標籤：`git tag v2.1.0 && git push origin v2.1.0`。
 3. `.github/workflows/release.yml` 會驗證、打包（Chrome 與 Firefox）並建立 GitHub Release 附件。
 4. 從 Release 下載 zip 上傳至 Chrome Web Store / Edge Partner Center / AMO。

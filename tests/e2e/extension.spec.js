@@ -27,6 +27,14 @@ test('grants optional cookie permission, signs in, claims weekly task and export
     await expect(options.locator('#report-signed')).toHaveText('1', { timeout: 15000 });
     await expect(options.locator('#weekly-total')).toHaveText('1');
     await expect(options.locator('#calendar-grid .cal-cell.signed')).toHaveCount(1);
+    await expect(options.locator('#history-list .data-row')).toHaveCount(1);
+    await expect(options.locator('#history-heatmap .heatmap-cell.signed')).toHaveCount(1);
+    await expect(options.locator('#opt-logs-container .log-item').first()).toBeVisible();
+    await expect(options.locator('#site-profile-select option')).toHaveCount(1);
+    await options.locator('#backup-now').click();
+    await expect(options.locator('#backup-list .data-row').first()).toBeVisible();
+    await options.locator('#preview-diagnostics-bundle').click();
+    await expect(options.locator('#diagnostics-preview')).toContainText('apk-tw-diagnostics-bundle');
 
     const [historyDownload] = await Promise.all([
       options.waitForEvent('download'),

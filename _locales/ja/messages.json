@@ -1,245 +1,1158 @@
 {
-  "extName": { "message": "APK.TW 自動サインイン" },
-  "extDesc": { "message": "APK.TW フォーラムの毎日のサインインと週間特典の受け取りを自動化" },
-  "popupHeading": { "message": "🤖 APK.TW 自動サインイン" },
-  "popupSubtitle": { "message": "毎日のサインインを自動化するツール" },
-  "statusLogin": { "message": "ログイン状態" },
-  "statusSignin": { "message": "サインイン状態" },
-  "statusWeekly": { "message": "週間特典" },
-  "statusLastSignin": { "message": "最終サインイン" },
-  "statusNextSignin": { "message": "次回の自動サインイン" },
-  "statusNextRetry": { "message": "次回の自動再試行" },
-  "statStreak": { "message": "連続日数" },
-  "statMonth": { "message": "今月" },
-  "statTotal": { "message": "累計日数" },
-  "btnCheckStatus": { "message": "状態を確認" },
-  "btnManualSignin": { "message": "今すぐサインイン" },
-  "btnClaimWeekly": { "message": "週間特典を受け取る" },
-  "btnOpenApk": { "message": "APK.TW を開く" },
-  "settingsTitle": { "message": "⚙️ 設定" },
-  "labelAutoSignin": { "message": "自動サインイン" },
-  "labelSigninTime": { "message": "サインイン時刻" },
-  "labelNotifications": { "message": "通知" },
-  "advancedTitle": { "message": "🛠️ 詳細設定" },
-  "labelRetryOnFailure": { "message": "失敗時に自動再試行" },
-  "labelRetryInterval": { "message": "再試行間隔（分）" },
-  "labelRetryMaxAttempts": { "message": "1日の最大再試行回数" },
-  "labelRandomDelay": { "message": "ランダム遅延（分）" },
-  "labelWeeklyEnabled": { "message": "週間特典を自動受け取り" },
-  "labelWeeklyTaskId": { "message": "週間タスク ID" },
-  "labelContentScript": { "message": "閲覧時の自動サインイン" },
-  "btnExportData": { "message": "データをエクスポート" },
-  "btnImportData": { "message": "データをインポート" },
-  "btnCopyDiagnostics": { "message": "診断情報をコピー" },
-  "logsTitle": { "message": "📋 サインインログ" },
-  "btnClearLogs": { "message": "ログをクリア" },
-  "loading": { "message": "読み込み中..." },
-  "loadingLogs": { "message": "読み込み中..." },
-  "noLogs": { "message": "ログはまだありません" },
-  "statusChecking": { "message": "確認中..." },
-  "loggedIn": { "message": "ログイン済み" },
-  "notLoggedIn": { "message": "未ログイン（クリックしてログイン）" },
-  "notLoggedInShort": { "message": "未ログイン" },
-  "signedIn": { "message": "サインイン済み" },
-  "notSignedIn": { "message": "未サインイン" },
-  "notSignedFailed": { "message": "未サインイン（前回失敗）" },
-  "notSignedUnverified": { "message": "未サインイン（確認不可）" },
-  "weeklyClaimed": { "message": "今週は受け取り済み" },
-  "weeklyPending": { "message": "未受け取り" },
-  "noRecord": { "message": "記録なし" },
-  "notSet": { "message": "未設定" },
-  "calculating": { "message": "計算中..." },
-  "checking": { "message": "確認中..." },
-  "signingIn": { "message": "サインイン中..." },
-  "claiming": { "message": "受け取り中..." },
-  "signedAlready": { "message": "本日はサインイン済み" },
-  "signInSuccess": { "message": "サインイン成功！" },
-  "signInFailed": { "message": "サインイン失敗: $ERROR$", "placeholders": { "error": { "content": "$1" } } },
-  "weeklyFailedSuffix": { "message": "（週間特典の失敗：$ERROR$）", "placeholders": { "error": { "content": "$1" } } },
-  "weeklyAlready": { "message": "今週は受け取り済み" },
-  "weeklySuccess": { "message": "週間特典を受け取りました！" },
-  "claimFailed": { "message": "受け取り失敗: $ERROR$", "placeholders": { "error": { "content": "$1" } } },
-  "settingsSaved": { "message": "設定を保存しました" },
-  "settingsSaveFailed": { "message": "設定の保存に失敗しました: $ERROR$", "placeholders": { "error": { "content": "$1" } } },
-  "statusCheckFailed": { "message": "状態の確認に失敗しました: $ERROR$", "placeholders": { "error": { "content": "$1" } } },
-  "loadFailed": { "message": "データの読み込みに失敗しました: $ERROR$", "placeholders": { "error": { "content": "$1" } } },
-  "logsCleared": { "message": "ログをクリアしました" },
-  "clearLogsFailed": { "message": "ログのクリアに失敗しました" },
-  "openFailed": { "message": "サイトを開けませんでした: $ERROR$", "placeholders": { "error": { "content": "$1" } } },
-  "openLoginFailed": { "message": "ログインページを開けませんでした: $ERROR$", "placeholders": { "error": { "content": "$1" } } },
-  "exported": { "message": "バックアップをエクスポートしました" },
-  "exportFailed": { "message": "エクスポートに失敗しました: $ERROR$", "placeholders": { "error": { "content": "$1" } } },
-  "importConfirm": { "message": "インポートすると現在の設定、ログ、履歴が上書きされます。続けますか？" },
-  "importInvalidJson": { "message": "インポート失敗: 有効な JSON ファイルではありません" },
-  "importFailed": { "message": "インポートに失敗しました: $ERROR$", "placeholders": { "error": { "content": "$1" } } },
-  "importDone": { "message": "インポート完了（設定$SETTINGS$、ログ $LOGS$ 件、履歴 $HISTORY$ 件）", "placeholders": { "settings": { "content": "$1" }, "logs": { "content": "$2" }, "history": { "content": "$3" } } },
-  "diagnosticsCopied": { "message": "診断情報をクリップボードにコピーしました" },
-  "diagnosticsFailed": { "message": "診断情報のコピーに失敗しました: $ERROR$", "placeholders": { "error": { "content": "$1" } } },
-  "diagnosticsFetchFailed": { "message": "診断情報を取得できませんでした" },
-  "unknownError": { "message": "不明なエラー" },
-  "notifySignInTitle": { "message": "APK.TW 自動サインイン" },
-  "notifySignInFailedTitle": { "message": "APK.TW サインイン失敗" },
-  "notifyNotLoggedIn": { "message": "未ログインのためサインインできません" },
-  "notifySignInAlready": { "message": "本日はサインイン済み" },
-  "notifySignInSuccess": { "message": "サインイン成功！" },
-  "notifyWeeklyAlready": { "message": "（週間特典は受け取り済み）" },
-  "notifyWeeklyClaimed": { "message": "（週間特典を受け取りました）" },
-  "notifyWeeklyFailed": { "message": "（週間特典の受け取りに失敗：$ERROR$）", "placeholders": { "error": { "content": "$1" } } },
-  "cmdOpenPopup": { "message": "拡張機能のポップアップを開く" },
-  "cmdManualSignIn": { "message": "APK.TW のサインインを今すぐ実行" },
-  "menuManualSignIn": { "message": "APK.TW：今すぐサインイン" },
-  "menuCheckStatus": { "message": "APK.TW：サインイン状態を確認" },
-  "menuOpenForum": { "message": "APK.TW：フォーラムを開く" },
-  "notifyStatusTitle": { "message": "APK.TW サインイン状態" },
-  "notifyStatusNotSigned": { "message": "本日はまだサインインしていません" },
-  "notifyReminderTitle": { "message": "APK.TW にまだサインインしていません" },
-  "notifyReminderBody": { "message": "本日はまだサインインしていません。拡張機能を開いて今すぐサインインしてください。" },
-  "labelUseTaipeiTime": { "message": "台北時間（Asia/Taipei）を使用" },
-  "labelReminderEnabled": { "message": "未サインインのリマインダー" },
-  "labelReminderTime": { "message": "リマインダー時刻" },
-  "labelTheme": { "message": "テーマ" },
-  "themeSystem": { "message": "システムに合わせる" },
-  "themeLight": { "message": "ライト" },
-  "themeDark": { "message": "ダーク" },
-  "labelContentScriptScope": { "message": "コンテンツスクリプトの実行範囲" },
-  "scopeAllPages": { "message": "すべての APK.TW ページ" },
-  "scopeForumOnly": { "message": "forum.php のみ" },
-  "statusNextReminder": { "message": "次回の未サインイン通知" },
-  "logFilterAll": { "message": "すべて" },
-  "logFilterSuccess": { "message": "成功" },
-  "logFilterError": { "message": "失敗" },
-  "logSearchPlaceholder": { "message": "ログを検索..." },
-  "noMatchingLogs": { "message": "条件に一致するログはありません" },
-  "notifyBtnSignIn": { "message": "今すぐサインイン" },
-  "notifyBtnOpenForum": { "message": "フォーラムを開く" },
-  "notifySiteChangedTitle": { "message": "APK.TW のサイトが変更された可能性があります" },
+  "extName": {
+    "message": "APK.TW 自動サインイン"
+  },
+  "extDesc": {
+    "message": "APK.TW フォーラムの毎日のサインインと週間特典の受け取りを自動化"
+  },
+  "popupHeading": {
+    "message": "🤖 APK.TW 自動サインイン"
+  },
+  "popupSubtitle": {
+    "message": "毎日のサインインを自動化するツール"
+  },
+  "statusLogin": {
+    "message": "ログイン状態"
+  },
+  "statusSignin": {
+    "message": "サインイン状態"
+  },
+  "statusWeekly": {
+    "message": "週間特典"
+  },
+  "statusLastSignin": {
+    "message": "最終サインイン"
+  },
+  "statusNextSignin": {
+    "message": "次回の自動サインイン"
+  },
+  "statusNextRetry": {
+    "message": "次回の自動再試行"
+  },
+  "statStreak": {
+    "message": "連続日数"
+  },
+  "statMonth": {
+    "message": "今月"
+  },
+  "statTotal": {
+    "message": "累計日数"
+  },
+  "btnCheckStatus": {
+    "message": "状態を確認"
+  },
+  "btnManualSignin": {
+    "message": "今すぐサインイン"
+  },
+  "btnClaimWeekly": {
+    "message": "週間特典を受け取る"
+  },
+  "btnOpenApk": {
+    "message": "APK.TW を開く"
+  },
+  "settingsTitle": {
+    "message": "⚙️ 設定"
+  },
+  "labelAutoSignin": {
+    "message": "自動サインイン"
+  },
+  "labelSigninTime": {
+    "message": "サインイン時刻"
+  },
+  "labelNotifications": {
+    "message": "通知"
+  },
+  "advancedTitle": {
+    "message": "🛠️ 詳細設定"
+  },
+  "labelRetryOnFailure": {
+    "message": "失敗時に自動再試行"
+  },
+  "labelRetryInterval": {
+    "message": "再試行間隔（分）"
+  },
+  "labelRetryMaxAttempts": {
+    "message": "1日の最大再試行回数"
+  },
+  "labelRandomDelay": {
+    "message": "ランダム遅延（分）"
+  },
+  "labelWeeklyEnabled": {
+    "message": "週間特典を自動受け取り"
+  },
+  "labelWeeklyTaskId": {
+    "message": "週間タスク ID"
+  },
+  "labelContentScript": {
+    "message": "閲覧時の自動サインイン"
+  },
+  "btnExportData": {
+    "message": "データをエクスポート"
+  },
+  "btnImportData": {
+    "message": "データをインポート"
+  },
+  "btnCopyDiagnostics": {
+    "message": "診断情報をコピー"
+  },
+  "logsTitle": {
+    "message": "📋 サインインログ"
+  },
+  "btnClearLogs": {
+    "message": "ログをクリア"
+  },
+  "loading": {
+    "message": "読み込み中..."
+  },
+  "loadingLogs": {
+    "message": "読み込み中..."
+  },
+  "noLogs": {
+    "message": "ログはまだありません"
+  },
+  "statusChecking": {
+    "message": "確認中..."
+  },
+  "loggedIn": {
+    "message": "ログイン済み"
+  },
+  "notLoggedIn": {
+    "message": "未ログイン（クリックしてログイン）"
+  },
+  "notLoggedInShort": {
+    "message": "未ログイン"
+  },
+  "signedIn": {
+    "message": "サインイン済み"
+  },
+  "notSignedIn": {
+    "message": "未サインイン"
+  },
+  "notSignedFailed": {
+    "message": "未サインイン（前回失敗）"
+  },
+  "notSignedUnverified": {
+    "message": "未サインイン（確認不可）"
+  },
+  "weeklyClaimed": {
+    "message": "今週は受け取り済み"
+  },
+  "weeklyPending": {
+    "message": "未受け取り"
+  },
+  "noRecord": {
+    "message": "記録なし"
+  },
+  "notSet": {
+    "message": "未設定"
+  },
+  "calculating": {
+    "message": "計算中..."
+  },
+  "checking": {
+    "message": "確認中..."
+  },
+  "signingIn": {
+    "message": "サインイン中..."
+  },
+  "claiming": {
+    "message": "受け取り中..."
+  },
+  "signedAlready": {
+    "message": "本日はサインイン済み"
+  },
+  "signInSuccess": {
+    "message": "サインイン成功！"
+  },
+  "signInFailed": {
+    "message": "サインイン失敗: $ERROR$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "weeklyFailedSuffix": {
+    "message": "（週間特典の失敗：$ERROR$）",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "weeklyAlready": {
+    "message": "今週は受け取り済み"
+  },
+  "weeklySuccess": {
+    "message": "週間特典を受け取りました！"
+  },
+  "claimFailed": {
+    "message": "受け取り失敗: $ERROR$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "settingsSaved": {
+    "message": "設定を保存しました"
+  },
+  "settingsSaveFailed": {
+    "message": "設定の保存に失敗しました: $ERROR$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "statusCheckFailed": {
+    "message": "状態の確認に失敗しました: $ERROR$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "loadFailed": {
+    "message": "データの読み込みに失敗しました: $ERROR$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "logsCleared": {
+    "message": "ログをクリアしました"
+  },
+  "clearLogsFailed": {
+    "message": "ログのクリアに失敗しました"
+  },
+  "openFailed": {
+    "message": "サイトを開けませんでした: $ERROR$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "openLoginFailed": {
+    "message": "ログインページを開けませんでした: $ERROR$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "exported": {
+    "message": "バックアップをエクスポートしました"
+  },
+  "exportFailed": {
+    "message": "エクスポートに失敗しました: $ERROR$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "importConfirm": {
+    "message": "インポートすると現在の設定、ログ、履歴が上書きされます。続けますか？"
+  },
+  "importInvalidJson": {
+    "message": "インポート失敗: 有効な JSON ファイルではありません"
+  },
+  "importFailed": {
+    "message": "インポートに失敗しました: $ERROR$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "importDone": {
+    "message": "インポート完了（設定$SETTINGS$、ログ $LOGS$ 件、履歴 $HISTORY$ 件）",
+    "placeholders": {
+      "settings": {
+        "content": "$1"
+      },
+      "logs": {
+        "content": "$2"
+      },
+      "history": {
+        "content": "$3"
+      }
+    }
+  },
+  "diagnosticsCopied": {
+    "message": "診断情報をクリップボードにコピーしました"
+  },
+  "diagnosticsFailed": {
+    "message": "診断情報のコピーに失敗しました: $ERROR$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "diagnosticsFetchFailed": {
+    "message": "診断情報を取得できませんでした"
+  },
+  "unknownError": {
+    "message": "不明なエラー"
+  },
+  "notifySignInTitle": {
+    "message": "APK.TW 自動サインイン"
+  },
+  "notifySignInFailedTitle": {
+    "message": "APK.TW サインイン失敗"
+  },
+  "notifyNotLoggedIn": {
+    "message": "未ログインのためサインインできません"
+  },
+  "notifySignInAlready": {
+    "message": "本日はサインイン済み"
+  },
+  "notifySignInSuccess": {
+    "message": "サインイン成功！"
+  },
+  "notifyWeeklyAlready": {
+    "message": "（週間特典は受け取り済み）"
+  },
+  "notifyWeeklyClaimed": {
+    "message": "（週間特典を受け取りました）"
+  },
+  "notifyWeeklyFailed": {
+    "message": "（週間特典の受け取りに失敗：$ERROR$）",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "cmdOpenPopup": {
+    "message": "拡張機能のポップアップを開く"
+  },
+  "cmdManualSignIn": {
+    "message": "APK.TW のサインインを今すぐ実行"
+  },
+  "menuManualSignIn": {
+    "message": "APK.TW：今すぐサインイン"
+  },
+  "menuCheckStatus": {
+    "message": "APK.TW：サインイン状態を確認"
+  },
+  "menuOpenForum": {
+    "message": "APK.TW：フォーラムを開く"
+  },
+  "notifyStatusTitle": {
+    "message": "APK.TW サインイン状態"
+  },
+  "notifyStatusNotSigned": {
+    "message": "本日はまだサインインしていません"
+  },
+  "notifyReminderTitle": {
+    "message": "APK.TW にまだサインインしていません"
+  },
+  "notifyReminderBody": {
+    "message": "本日はまだサインインしていません。拡張機能を開いて今すぐサインインしてください。"
+  },
+  "labelUseTaipeiTime": {
+    "message": "台北時間（Asia/Taipei）を使用"
+  },
+  "labelReminderEnabled": {
+    "message": "未サインインのリマインダー"
+  },
+  "labelReminderTime": {
+    "message": "リマインダー時刻"
+  },
+  "labelTheme": {
+    "message": "テーマ"
+  },
+  "themeSystem": {
+    "message": "システムに合わせる"
+  },
+  "themeLight": {
+    "message": "ライト"
+  },
+  "themeDark": {
+    "message": "ダーク"
+  },
+  "labelContentScriptScope": {
+    "message": "コンテンツスクリプトの実行範囲"
+  },
+  "scopeAllPages": {
+    "message": "すべての APK.TW ページ"
+  },
+  "scopeForumOnly": {
+    "message": "forum.php のみ"
+  },
+  "statusNextReminder": {
+    "message": "次回の未サインイン通知"
+  },
+  "logFilterAll": {
+    "message": "すべて"
+  },
+  "logFilterSuccess": {
+    "message": "成功"
+  },
+  "logFilterError": {
+    "message": "失敗"
+  },
+  "logSearchPlaceholder": {
+    "message": "ログを検索..."
+  },
+  "noMatchingLogs": {
+    "message": "条件に一致するログはありません"
+  },
+  "notifyBtnSignIn": {
+    "message": "今すぐサインイン"
+  },
+  "notifyBtnOpenForum": {
+    "message": "フォーラムを開く"
+  },
+  "notifySiteChangedTitle": {
+    "message": "APK.TW のサイトが変更された可能性があります"
+  },
   "notifySiteChangedBody": {
     "message": "サインインページを連続 $COUNT$ 回認識できなかったため、自動再試行を停止しました。診断情報を確認するか、拡張機能の更新をお待ちください。",
-    "placeholders": { "count": { "content": "$1" } }
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
   },
   "siteChangedError": {
     "message": "APK.TW のサイトが変更された可能性があるため、自動サインインを停止しました。詳細設定または診断情報を確認して保護を解除してください"
   },
-  "notifyWeeklyTaskFailedTitle": { "message": "APK.TW 週間特典の受け取りに失敗" },
-  "notifyWeeklyClaimedOnly": { "message": "週間特典を受け取りました" },
-  "statusNextWeeklyTask": { "message": "次回の週間タスク" },
-  "statusNextWeeklyRetry": { "message": "次回の週間タスク再試行" },
-  "statusSiteChanged": { "message": "サイト変更保護" },
-  "labelRetryBackoff": { "message": "指数バックオフで再試行" },
-  "labelRetryCutoffEnabled": { "message": "当日の再試行締め切り" },
-  "labelRetryCutoffTime": { "message": "再試行の締め切り時刻" },
-  "labelWeeklyTaskTime": { "message": "週間タスク時刻（月曜）" },
-  "labelQuietHoursEnabled": { "message": "サイレント時間" },
-  "labelQuietHoursStart": { "message": "サイレント開始時刻" },
-  "labelQuietHoursEnd": { "message": "サイレント終了時刻" },
-  "labelLogRetentionCount": { "message": "ログの保持件数" },
-  "labelHistoryRetentionDays": { "message": "履歴の保持日数" },
-  "labelAutoBackupEnabled": { "message": "毎週の自動バックアップ" },
-  "labelSiteChangeGuardEnabled": { "message": "サイト変更保護" },
-  "btnClearSiteGuard": { "message": "サイト変更保護を解除" },
-  "labelImportMode": { "message": "インポートモード" },
-  "importModeReplace": { "message": "既存データを上書き" },
-  "importModeMerge": { "message": "既存データにマージ" },
-  "btnBackupNow": { "message": "今すぐバックアップ" },
-  "btnRestoreBackup": { "message": "バックアップを復元" },
-  "backupInfoNone": { "message": "自動バックアップはまだありません" },
-  "backupInfoAt": { "message": "前回の自動バックアップ：$TIME$", "placeholders": { "time": { "content": "$1" } } },
-  "clearSiteGuardFailed": { "message": "サイト変更保護の解除に失敗しました: $ERROR$", "placeholders": { "error": { "content": "$1" } } },
-  "siteGuardCleared": { "message": "サイト変更保護を解除しました" },
-  "backupFailed": { "message": "バックアップに失敗しました: $ERROR$", "placeholders": { "error": { "content": "$1" } } },
-  "backupDone": { "message": "自動バックアップを作成しました" },
-  "restoreConfirm": { "message": "自動バックアップを復元すると現在の設定、ログ、履歴が上書きされます。続けますか？" },
-  "restoreFailed": { "message": "バックアップの復元に失敗しました: $ERROR$", "placeholders": { "error": { "content": "$1" } } },
-  "restoreDone": { "message": "自動バックアップから復元しました" },
-  "importConfirmMerge": { "message": "インポートすると現在の設定、ログ、履歴にマージされます。続けますか？" },
-  "btnOpenOptions": { "message": "詳細設定を開く" },
-  "optionsTitle": { "message": "オプション" },
-  "optionsSubtitle": { "message": "APK.TW 自動サインイン：すべての設定、履歴カレンダー、統計" },
-  "btnRefresh": { "message": "更新" },
-  "refreshed": { "message": "更新しました" },
-  "sectionStatus": { "message": "状態の概要" },
-  "sectionSettings": { "message": "一般設定" },
-  "sectionRetryWeekly": { "message": "再試行と週間タスク" },
-  "sectionHistory": { "message": "サインイン履歴カレンダー" },
-  "sectionWeeklyStats": { "message": "週間特典の統計" },
-  "sectionDataPrivacy": { "message": "データとプライバシー" },
-  "sectionDebug": { "message": "Debug モードと診断" },
-  "btnPrevMonth": { "message": "前の月" },
-  "btnNextMonth": { "message": "次の月" },
-  "btnCurrentMonth": { "message": "今月" },
-  "weekdayMon": { "message": "月" },
-  "weekdayTue": { "message": "火" },
-  "weekdayWed": { "message": "水" },
-  "weekdayThu": { "message": "木" },
-  "weekdayFri": { "message": "金" },
-  "weekdaySat": { "message": "土" },
-  "weekdaySun": { "message": "日" },
-  "calendarLegendSigned": { "message": "サインイン済み" },
-  "calendarLegendMissed": { "message": "未サインイン" },
-  "calendarLegendToday": { "message": "今日" },
-  "monthlyReportSignedDays": { "message": "サインイン日数" },
-  "monthlyReportTrackedDays": { "message": "集計日数" },
-  "monthlyReportMissedDays": { "message": "未サインイン日数" },
-  "monthlyReportRate": { "message": "達成率" },
-  "btnExportMonthCsv": { "message": "今月の CSV をエクスポート" },
-  "btnExportHistoryCsv": { "message": "履歴 CSV をエクスポート" },
-  "btnExportWeeklyCsv": { "message": "週間 CSV をエクスポート" },
-  "weeklyStatTotal": { "message": "累計受け取り週数" },
-  "weeklyStatStreak": { "message": "連続受け取り週数" },
-  "weeklyStatBest": { "message": "最長連続週数" },
-  "weeklyStatMonth": { "message": "今月の受け取り回数" },
-  "weeklyStatLast": { "message": "最後に受け取った週" },
-  "weeklyRecentTitle": { "message": "直近 8 週間" },
-  "weeklyCellClaimed": { "message": "受取済" },
-  "weeklyCellMissed": { "message": "未受取" },
-  "backupTitle": { "message": "バックアップ" },
-  "labelDebugMode": { "message": "Debug モード（デバッグログを記録）" },
-  "debugLogsTitle": { "message": "デバッグログ" },
-  "debugLogsEmpty": { "message": "デバッグログはありません（Debug モードを有効にすると記録されます）" },
-  "btnRefreshDebugLogs": { "message": "デバッグログを更新" },
-  "btnClearDebugLogs": { "message": "デバッグログをクリア" },
-  "btnCopyDiagnosticsBundle": { "message": "匿名化した診断パッケージをコピー" },
-  "btnDownloadDiagnosticsBundle": { "message": "匿名化した診断パッケージをダウンロード" },
+  "notifyWeeklyTaskFailedTitle": {
+    "message": "APK.TW 週間特典の受け取りに失敗"
+  },
+  "notifyWeeklyClaimedOnly": {
+    "message": "週間特典を受け取りました"
+  },
+  "statusNextWeeklyTask": {
+    "message": "次回の週間タスク"
+  },
+  "statusNextWeeklyRetry": {
+    "message": "次回の週間タスク再試行"
+  },
+  "statusSiteChanged": {
+    "message": "サイト変更保護"
+  },
+  "labelRetryBackoff": {
+    "message": "指数バックオフで再試行"
+  },
+  "labelRetryCutoffEnabled": {
+    "message": "当日の再試行締め切り"
+  },
+  "labelRetryCutoffTime": {
+    "message": "再試行の締め切り時刻"
+  },
+  "labelWeeklyTaskTime": {
+    "message": "週間タスク時刻（月曜）"
+  },
+  "labelQuietHoursEnabled": {
+    "message": "サイレント時間"
+  },
+  "labelQuietHoursStart": {
+    "message": "サイレント開始時刻"
+  },
+  "labelQuietHoursEnd": {
+    "message": "サイレント終了時刻"
+  },
+  "labelLogRetentionCount": {
+    "message": "ログの保持件数"
+  },
+  "labelHistoryRetentionDays": {
+    "message": "履歴の保持日数"
+  },
+  "labelAutoBackupEnabled": {
+    "message": "毎週の自動バックアップ"
+  },
+  "labelSiteChangeGuardEnabled": {
+    "message": "サイト変更保護"
+  },
+  "btnClearSiteGuard": {
+    "message": "サイト変更保護を解除"
+  },
+  "labelImportMode": {
+    "message": "インポートモード"
+  },
+  "importModeReplace": {
+    "message": "既存データを上書き"
+  },
+  "importModeMerge": {
+    "message": "既存データにマージ"
+  },
+  "btnBackupNow": {
+    "message": "今すぐバックアップ"
+  },
+  "btnRestoreBackup": {
+    "message": "バックアップを復元"
+  },
+  "backupInfoNone": {
+    "message": "自動バックアップはまだありません"
+  },
+  "backupInfoAt": {
+    "message": "前回の自動バックアップ：$TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1"
+      }
+    }
+  },
+  "clearSiteGuardFailed": {
+    "message": "サイト変更保護の解除に失敗しました: $ERROR$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "siteGuardCleared": {
+    "message": "サイト変更保護を解除しました"
+  },
+  "backupFailed": {
+    "message": "バックアップに失敗しました: $ERROR$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "backupDone": {
+    "message": "自動バックアップを作成しました"
+  },
+  "restoreConfirm": {
+    "message": "自動バックアップを復元すると現在の設定、ログ、履歴が上書きされます。続けますか？"
+  },
+  "restoreFailed": {
+    "message": "バックアップの復元に失敗しました: $ERROR$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "restoreDone": {
+    "message": "自動バックアップから復元しました"
+  },
+  "importConfirmMerge": {
+    "message": "インポートすると現在の設定、ログ、履歴にマージされます。続けますか？"
+  },
+  "btnOpenOptions": {
+    "message": "詳細設定を開く"
+  },
+  "optionsTitle": {
+    "message": "オプション"
+  },
+  "optionsSubtitle": {
+    "message": "APK.TW 自動サインイン：すべての設定、履歴カレンダー、統計"
+  },
+  "btnRefresh": {
+    "message": "更新"
+  },
+  "refreshed": {
+    "message": "更新しました"
+  },
+  "sectionStatus": {
+    "message": "状態の概要"
+  },
+  "sectionSettings": {
+    "message": "一般設定"
+  },
+  "sectionRetryWeekly": {
+    "message": "再試行と週間タスク"
+  },
+  "sectionHistory": {
+    "message": "サインイン履歴カレンダー"
+  },
+  "sectionWeeklyStats": {
+    "message": "週間特典の統計"
+  },
+  "sectionDataPrivacy": {
+    "message": "データとプライバシー"
+  },
+  "sectionDebug": {
+    "message": "Debug モードと診断"
+  },
+  "btnPrevMonth": {
+    "message": "前の月"
+  },
+  "btnNextMonth": {
+    "message": "次の月"
+  },
+  "btnCurrentMonth": {
+    "message": "今月"
+  },
+  "weekdayMon": {
+    "message": "月"
+  },
+  "weekdayTue": {
+    "message": "火"
+  },
+  "weekdayWed": {
+    "message": "水"
+  },
+  "weekdayThu": {
+    "message": "木"
+  },
+  "weekdayFri": {
+    "message": "金"
+  },
+  "weekdaySat": {
+    "message": "土"
+  },
+  "weekdaySun": {
+    "message": "日"
+  },
+  "calendarLegendSigned": {
+    "message": "サインイン済み"
+  },
+  "calendarLegendMissed": {
+    "message": "未サインイン"
+  },
+  "calendarLegendToday": {
+    "message": "今日"
+  },
+  "monthlyReportSignedDays": {
+    "message": "サインイン日数"
+  },
+  "monthlyReportTrackedDays": {
+    "message": "集計日数"
+  },
+  "monthlyReportMissedDays": {
+    "message": "未サインイン日数"
+  },
+  "monthlyReportRate": {
+    "message": "達成率"
+  },
+  "btnExportMonthCsv": {
+    "message": "今月の CSV をエクスポート"
+  },
+  "btnExportHistoryCsv": {
+    "message": "履歴 CSV をエクスポート"
+  },
+  "btnExportWeeklyCsv": {
+    "message": "週間 CSV をエクスポート"
+  },
+  "weeklyStatTotal": {
+    "message": "累計受け取り週数"
+  },
+  "weeklyStatStreak": {
+    "message": "連続受け取り週数"
+  },
+  "weeklyStatBest": {
+    "message": "最長連続週数"
+  },
+  "weeklyStatMonth": {
+    "message": "今月の受け取り回数"
+  },
+  "weeklyStatLast": {
+    "message": "最後に受け取った週"
+  },
+  "weeklyRecentTitle": {
+    "message": "直近 8 週間"
+  },
+  "weeklyCellClaimed": {
+    "message": "受取済"
+  },
+  "weeklyCellMissed": {
+    "message": "未受取"
+  },
+  "backupTitle": {
+    "message": "バックアップ"
+  },
+  "labelDebugMode": {
+    "message": "Debug モード（デバッグログを記録）"
+  },
+  "debugLogsTitle": {
+    "message": "デバッグログ"
+  },
+  "debugLogsEmpty": {
+    "message": "デバッグログはありません（Debug モードを有効にすると記録されます）"
+  },
+  "btnRefreshDebugLogs": {
+    "message": "デバッグログを更新"
+  },
+  "btnClearDebugLogs": {
+    "message": "デバッグログをクリア"
+  },
+  "btnCopyDiagnosticsBundle": {
+    "message": "匿名化した診断パッケージをコピー"
+  },
+  "btnDownloadDiagnosticsBundle": {
+    "message": "匿名化した診断パッケージをダウンロード"
+  },
   "privacyNote": {
     "message": "診断パッケージからは cookie、formhash、トークン、メールアドレスなどの機密情報が自動的に削除されます。"
   },
-  "diagnosticsBundleCopied": { "message": "匿名化した診断パッケージをクリップボードにコピーしました" },
-  "diagnosticsBundleDownloaded": { "message": "匿名化した診断パッケージをダウンロードしました" },
-  "debugLogsCleared": { "message": "デバッグログをクリアしました" },
-  "clearDebugLogsFailed": { "message": "デバッグログのクリアに失敗しました" },
+  "diagnosticsBundleCopied": {
+    "message": "匿名化した診断パッケージをクリップボードにコピーしました"
+  },
+  "diagnosticsBundleDownloaded": {
+    "message": "匿名化した診断パッケージをダウンロードしました"
+  },
+  "debugLogsCleared": {
+    "message": "デバッグログをクリアしました"
+  },
+  "clearDebugLogsFailed": {
+    "message": "デバッグログのクリアに失敗しました"
+  },
   "siteChangeDetectedNotice": {
     "message": "サイトが変更された可能性があるため、自動サインインと再試行を停止しています。"
   },
-  "historyExportDone": { "message": "CSV ファイルをエクスポートしました" },
+  "historyExportDone": {
+    "message": "CSV ファイルをエクスポートしました"
+  },
   "historyExportFailed": {
     "message": "CSV のエクスポートに失敗しました: $ERROR$",
-    "placeholders": { "error": { "content": "$1" } }
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
   },
-  "statusSite": { "message": "サイト" },
-  "defaultSiteUrl": { "message": "https://apk.tw" },
-  "permissionRequired": { "message": "すべての機能を使うには権限が必要です" },
-  "btnGrantPermissions": { "message": "権限を許可" },
-  "btnGrantCookies": { "message": "Cookie 権限を許可" },
-  "btnGrantSitePermission": { "message": "サイト権限を許可" },
-  "permissionDenied": { "message": "必要な権限が許可されませんでした" },
-  "permissionsGranted": { "message": "権限を許可しました" },
+  "statusSite": {
+    "message": "サイト"
+  },
+  "defaultSiteUrl": {
+    "message": "https://apk.tw"
+  },
+  "permissionRequired": {
+    "message": "すべての機能を使うには権限が必要です"
+  },
+  "btnGrantPermissions": {
+    "message": "権限を許可"
+  },
+  "btnGrantCookies": {
+    "message": "Cookie 権限を許可"
+  },
+  "btnGrantSitePermission": {
+    "message": "サイト権限を許可"
+  },
+  "permissionDenied": {
+    "message": "必要な権限が許可されませんでした"
+  },
+  "permissionsGranted": {
+    "message": "権限を許可しました"
+  },
   "permissionRequestFailed": {
     "message": "権限の要求に失敗しました: $ERROR$",
-    "placeholders": { "error": { "content": "$1" } }
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
   },
-  "cookiePermissionRequired": { "message": "Cookie 権限を許可してください" },
-  "sitePermissionRequired": { "message": "サイトへのアクセス権限を許可してください" },
+  "cookiePermissionRequired": {
+    "message": "Cookie 権限を許可してください"
+  },
+  "sitePermissionRequired": {
+    "message": "サイトへのアクセス権限を許可してください"
+  },
   "cookiePermissionRequiredError": {
     "message": "サインインには Cookie 権限が必要です"
   },
   "sitePermissionRequiredError": {
     "message": "サインインにはサイトへのアクセス権限が必要です"
   },
-  "labelSiteBaseUrl": { "message": "サイト URL" },
+  "labelSiteBaseUrl": {
+    "message": "サイト URL"
+  },
   "siteBaseUrlHint": {
     "message": "dsu_amupper サインインプラグインを使う Discuz! サイト（https://）に対応しています。サイトを変更したら、サイト権限と Cookie 権限を再度許可してください。"
   },
   "invalidSiteBaseUrl": {
     "message": "サイト URL の形式が正しくありません（https:// で始まる必要があります）"
+  },
+  "historyListTitle": {
+    "message": "履歴一覧"
+  },
+  "historyEmpty": {
+    "message": "サインイン履歴はまだありません"
+  },
+  "btnDelete": {
+    "message": "削除"
+  },
+  "btnClearHistory": {
+    "message": "サインイン履歴をクリア"
+  },
+  "historyClearConfirm": {
+    "message": "すべてのサインイン履歴をクリアしますか？"
+  },
+  "historyCleared": {
+    "message": "サインイン履歴をクリアしました"
+  },
+  "historyClearedFailed": {
+    "message": "サインイン履歴のクリアに失敗しました"
+  },
+  "historyEntryDeleted": {
+    "message": "履歴を削除しました"
+  },
+  "historyEntryDeleteFailed": {
+    "message": "履歴の削除に失敗しました: $ERROR$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "weeklyHistoryTitle": {
+    "message": "週間履歴"
+  },
+  "weeklyHistoryEmpty": {
+    "message": "週間受け取り履歴はまだありません"
+  },
+  "btnClearWeeklyHistory": {
+    "message": "週間履歴をクリア"
+  },
+  "weeklyHistoryClearConfirm": {
+    "message": "すべての週間履歴をクリアしますか？"
+  },
+  "weeklyHistoryCleared": {
+    "message": "週間履歴をクリアしました"
+  },
+  "weeklyHistoryClearedFailed": {
+    "message": "週間履歴のクリアに失敗しました"
+  },
+  "weeklyEntryDeleted": {
+    "message": "週間履歴を削除しました"
+  },
+  "weeklyEntryDeleteFailed": {
+    "message": "週間履歴の削除に失敗しました: $ERROR$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "btnRefreshLogs": {
+    "message": "ログを更新"
+  },
+  "logsClearConfirm": {
+    "message": "すべてのサインインログをクリアしますか？"
+  },
+  "dataManagementTitle": {
+    "message": "データ管理"
+  },
+  "btnClearAutoBackup": {
+    "message": "自動バックアップを削除"
+  },
+  "autoBackupClearConfirm": {
+    "message": "自動バックアップを削除しますか？"
+  },
+  "autoBackupCleared": {
+    "message": "自動バックアップを削除しました"
+  },
+  "autoBackupClearFailed": {
+    "message": "自動バックアップの削除に失敗しました"
+  },
+  "btnResetSettings": {
+    "message": "設定をリセット"
+  },
+  "resetSettingsConfirm": {
+    "message": "すべての設定を初期値に戻しますか？"
+  },
+  "settingsReset": {
+    "message": "設定を初期値に戻しました"
+  },
+  "resetSettingsFailed": {
+    "message": "設定のリセットに失敗しました: $ERROR$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "btnClearAllData": {
+    "message": "すべてのローカルデータを削除"
+  },
+  "clearAllDataConfirm": {
+    "message": "すべてのローカルデータ（ログ、履歴、バックアップ、デバッグログ）を削除しますか？設定はリセットされません。"
+  },
+  "allDataCleared": {
+    "message": "すべてのローカルデータを削除しました"
+  },
+  "clearAllDataFailed": {
+    "message": "ローカルデータの削除に失敗しました: $ERROR$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "triggerAuto": {
+    "message": "自動"
+  },
+  "triggerManual": {
+    "message": "手動"
+  },
+  "triggerStartup": {
+    "message": "起動時補完"
+  },
+  "triggerRetry": {
+    "message": "再試行"
+  },
+  "triggerLogin": {
+    "message": "ログイン後"
+  },
+  "triggerContent": {
+    "message": "閲覧時"
+  },
+  "triggerWeekly": {
+    "message": "週間タスク"
+  },
+  "triggerWeeklyRetry": {
+    "message": "週間タスク再試行"
+  },
+  "labelCookiePermission": {
+    "message": "Cookie 権限"
+  },
+  "labelSitePermission": {
+    "message": "サイト権限"
+  },
+  "labelExtensionVersion": {
+    "message": "拡張機能バージョン"
+  },
+  "btnTestNotification": {
+    "message": "テスト通知を送信"
+  },
+  "btnRecheckPermissions": {
+    "message": "権限を再確認"
+  },
+  "btnRearmAlarms": {
+    "message": "アラームを再スケジュール"
+  },
+  "btnPreviewDiagnosticsBundle": {
+    "message": "匿名化診断パッケージをプレビュー"
+  },
+  "diagnosticsPreviewTitle": {
+    "message": "診断パッケージのプレビュー"
+  },
+  "permissionGranted": {
+    "message": "許可済み"
+  },
+  "permissionNotGranted": {
+    "message": "未許可"
+  },
+  "notificationTestSent": {
+    "message": "テスト通知を送信しました"
+  },
+  "notificationTestFailed": {
+    "message": "テスト通知に失敗しました: $ERROR$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "permissionsRefreshed": {
+    "message": "権限を再確認しました"
+  },
+  "alarmsRescheduled": {
+    "message": "アラームを再スケジュールしました"
+  },
+  "alarmsRescheduleFailed": {
+    "message": "アラームの再スケジュールに失敗しました: $ERROR$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "diagnosticsPreviewShown": {
+    "message": "匿名化診断パッケージのプレビューを生成しました"
+  },
+  "notifyTestTitle": {
+    "message": "APK.TW テスト通知"
+  },
+  "notifyTestBody": {
+    "message": "通知機能は正常に動作しています"
+  },
+  "labelDebugLogRetentionHours": {
+    "message": "デバッグログの保持時間（0 = 自動削除しない）"
+  },
+  "btnExportDebugLogs": {
+    "message": "デバッグログをエクスポート"
+  },
+  "debugLogFilterAll": {
+    "message": "すべてのカテゴリ"
+  },
+  "debugLogFilterSignin": {
+    "message": "サインイン"
+  },
+  "debugLogFilterWeekly": {
+    "message": "週間タスク"
+  },
+  "debugLogFilterRetry": {
+    "message": "再試行"
+  },
+  "debugLogFilterSite": {
+    "message": "ページシグナル"
+  },
+  "debugLogFilterLog": {
+    "message": "一般ログ"
+  },
+  "debugLogSearchPlaceholder": {
+    "message": "デバッグログを検索..."
+  },
+  "debugLogsNoMatch": {
+    "message": "条件に一致するデバッグログはありません"
+  },
+  "debugLogsExported": {
+    "message": "デバッグログをエクスポートしました"
+  },
+  "debugLogsExportFailed": {
+    "message": "デバッグログのエクスポートに失敗しました: $ERROR$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "labelWeeklyTaskAutoDetect": {
+    "message": "週間タスク ID を自動検出"
+  },
+  "labelAutoBackupRetentionCount": {
+    "message": "自動バックアップの保持数"
+  },
+  "backupListTitle": {
+    "message": "自動バックアップ一覧"
+  },
+  "backupEmpty": {
+    "message": "バックアップはまだありません"
+  },
+  "btnRestore": {
+    "message": "復元"
+  },
+  "backupDeleteConfirm": {
+    "message": "このバックアップを削除しますか？"
+  },
+  "backupDeleted": {
+    "message": "バックアップを削除しました"
+  },
+  "backupDeleteFailed": {
+    "message": "バックアップの削除に失敗しました: $ERROR$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "backupLogCount": {
+    "message": "ログ $COUNT$ 件",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "backupHistoryCount": {
+    "message": "履歴 $COUNT$ 件",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "backupWeeklyCount": {
+    "message": "週間 $COUNT$ 件",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "sectionSiteProfiles": {
+    "message": "サイトプロファイル"
+  },
+  "siteProfilesHint": {
+    "message": "dsu_amupper を使う複数の Discuz! サイトを管理できます。サイトを切り替えても各サイトのサインイン状態・履歴・統計は保持されます。カスタムサイトには別途サイト権限が必要です。"
+  },
+  "labelSiteProfileSelect": {
+    "message": "現在のサイトプロファイル"
+  },
+  "labelNewProfileName": {
+    "message": "新しいサイト名"
+  },
+  "labelNewProfileUrl": {
+    "message": "新しいサイト URL"
+  },
+  "labelNewProfileTaskId": {
+    "message": "週間タスク ID"
+  },
+  "btnSwitchSiteProfile": {
+    "message": "サイトを切り替え"
+  },
+  "btnAddSiteProfile": {
+    "message": "サイトプロファイルを追加／更新"
+  },
+  "btnDeleteSiteProfile": {
+    "message": "選択したサイトを削除"
+  },
+  "profileSaved": {
+    "message": "サイトプロファイルを保存しました"
+  },
+  "profileSaveFailed": {
+    "message": "サイトプロファイルの保存に失敗しました: $ERROR$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "profileSwitched": {
+    "message": "サイトを切り替えました"
+  },
+  "profileSwitchFailed": {
+    "message": "サイトの切り替えに失敗しました: $ERROR$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "profileDeleted": {
+    "message": "サイトプロファイルを削除しました"
+  },
+  "profileDeleteFailed": {
+    "message": "サイトプロファイルの削除に失敗しました: $ERROR$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "profileDeleteConfirm": {
+    "message": "このサイトプロファイルとサイトデータを削除しますか？"
+  },
+  "siteAdvancedHint": {
+    "message": "詳細設定：別のサインインプラグインを使う場合は、サインインボタンのセレクタとプラグインパスを調整できます（パスには {formhash} が必要です）。"
+  },
+  "labelSignInButtonSelector": {
+    "message": "サインインボタンのセレクタ"
+  },
+  "labelSignInPluginPath": {
+    "message": "サインインプラグインのパス"
+  },
+  "heatmapTitle": {
+    "message": "直近 90 日のヒートマップ"
+  },
+  "heatmapSummary": {
+    "message": "直近 $DAYS$ 日中 $SIGNED$ 日サインイン（$RATE$%）",
+    "placeholders": {
+      "days": {
+        "content": "$1"
+      },
+      "signed": {
+        "content": "$2"
+      },
+      "rate": {
+        "content": "$3"
+      }
+    }
+  },
+  "labelSkipWeekends": {
+    "message": "週末は自動サインインをスキップ"
   }
 }

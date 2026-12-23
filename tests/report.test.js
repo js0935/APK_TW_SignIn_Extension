@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  buildHistoryHeatmap,
   buildMonthCalendar,
   buildMonthlyReport,
   computeWeeklyStats,
@@ -150,4 +151,28 @@ test('computeWeeklyStats computes streak, best streak, month count and recent we
   assert.equal(empty.currentStreak, 0);
   assert.equal(empty.lastClaimedWeek, null);
   assert.equal(empty.recentWeeks.length, 8);
+});
+
+test('buildHistoryHeatmap creates a recent-day grid and clamps invalid input', () => {
+  const heatmap = buildHistoryHeatmap(
+    [
+      { date: '2026-12-23', timestamp: 1, trigger: 'manual' },
+      { date: '2026-12-20', timestamp: 1, trigger: 'auto' }
+    ],
+    7,
+    { todayKey: '2026-12-23' }
+  );
+  assert.equal(heatmap.days, 7);
+  assert.equal(heatmap.cells.length, 7);
+  assert.equal(heatmap.cells[0].date, '2026-12-17');
+  assert.equal(heatmap.cells[6].date, '2026-12-23');
+  assert.equal(heatmap.cells[6].signed, true);
+  assert.equal(heatmap.cells[6].isToday, true);
+  assert.equal(heatmap.signedDays, 2);
+  assert.equal(heatmap.successRate, 29);
+
+  const clamped = buildHistoryHeatmap([], 999, { todayKey: 'bad' });
+  assert.equal(clamped.days, 366);
+  assert.equal(clamped.cells.length, 366);
+  assert.equal(clamped.signedDays, 0);
 });

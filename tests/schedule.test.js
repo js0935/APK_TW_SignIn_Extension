@@ -9,7 +9,8 @@ import {
   getNextScheduledTime,
   getNextWeeklyScheduledTime,
   computeRetryDelayMs,
-  isWithinQuietHours
+  isWithinQuietHours,
+  isWeekend
 } from '../lib/schedule.js';
 import { TAIPEI_TIME_ZONE } from '../lib/time.js';
 
@@ -140,6 +141,21 @@ test('isWithinQuietHours supports daytime and overnight ranges', () => {
   assert.equal(isWithinQuietHours(new Date(2026, 11, 23, 14, 0), '12:00', '14:00'), false);
   assert.equal(isWithinQuietHours(new Date(2026, 11, 23, 12, 0), '12:00', '12:00'), false);
   assert.equal(isWithinQuietHours(new Date(2026, 11, 23, 12, 0), 'bad', '14:00'), false);
+});
+
+test('isWeekend and skipWeekends move weekend slots to Monday', () => {
+  const saturdayTaipei = new Date(Date.UTC(2026, 11, 26, 4, 0, 0)); // 12:00 Taipei Saturday
+  assert.equal(isWeekend(saturdayTaipei, { timeZone: TAIPEI_TIME_ZONE }), true);
+  const mondayTaipei = new Date(Date.UTC(2026, 11, 28, 4, 0, 0));
+  assert.equal(isWeekend(mondayTaipei, { timeZone: TAIPEI_TIME_ZONE }), false);
+
+  // Friday 2026-12-25 23:00 Taipei; next 00:03 slot is Saturday, skipped to Monday.
+  const fridayLate = new Date(Date.UTC(2026, 11, 25, 15, 0, 0));
+  const next = getNextScheduledTime(fridayLate, '00:03', {
+    timeZone: TAIPEI_TIME_ZONE,
+    skipWeekends: true
+  });
+  assert.equal(next.toISOString(), '2026-12-27T16:03:00.000Z');
 });
 
 test('Taipei schedule handles year boundary correctly', () => {

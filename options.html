@@ -415,6 +415,29 @@
         box-shadow: inset 0 0 0 2px var(--primary);
       }
 
+      .heatmap {
+        display: grid;
+        grid-template-columns: repeat(15, minmax(0, 1fr));
+        gap: 4px;
+        margin-top: 8px;
+      }
+
+      .heatmap-cell {
+        aspect-ratio: 1;
+        border-radius: 4px;
+        border: 1px solid var(--border);
+        background: var(--input-bg);
+      }
+
+      .heatmap-cell.signed {
+        background: var(--success-bg);
+        border-color: var(--success-text);
+      }
+
+      .heatmap-cell.today {
+        box-shadow: inset 0 0 0 2px var(--primary);
+      }
+
       .report-cards {
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
@@ -477,6 +500,110 @@
         color: var(--text-muted);
       }
 
+      .btn-danger {
+        background: #dc2626;
+        color: #ffffff;
+      }
+
+      .btn-danger:hover:not(:disabled) {
+        background: #b91c1c;
+      }
+
+      .data-list {
+        margin-top: 10px;
+        max-height: 260px;
+        overflow: auto;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: var(--input-bg);
+      }
+
+      .data-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 8px 10px;
+        border-bottom: 1px solid var(--border);
+        font-size: 13px;
+      }
+
+      .data-row:last-child {
+        border-bottom: none;
+      }
+
+      .data-row-main {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0;
+      }
+
+      .data-row-meta {
+        color: var(--text-muted);
+        font-size: 12px;
+      }
+
+      .data-row .btn {
+        padding: 4px 8px;
+        font-size: 12px;
+        margin-bottom: 0;
+      }
+
+      .data-empty {
+        padding: 12px;
+        color: var(--text-muted);
+        font-size: 13px;
+      }
+
+      .log-toolbar {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        align-items: center;
+      }
+
+      .log-toolbar select,
+      .log-toolbar input {
+        padding: 6px 9px;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        background: var(--input-bg);
+        color: var(--text);
+        font-size: 13px;
+      }
+
+      .log-toolbar input {
+        flex: 1;
+        min-width: 180px;
+      }
+
+      .log-item {
+        padding: 8px 10px;
+        border-bottom: 1px solid var(--border);
+        font-size: 13px;
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+      }
+
+      .log-item:last-child {
+        border-bottom: none;
+      }
+
+      .log-item .log-time {
+        color: var(--text-muted);
+        font-size: 12px;
+      }
+
+      .log-item.success .log-message {
+        color: var(--success-text);
+      }
+
+      .log-item.error .log-message {
+        color: var(--error-text);
+      }
+
       .debug-logs {
         margin-top: 12px;
         max-height: 320px;
@@ -512,6 +639,13 @@
       .debug-empty {
         padding: 12px;
         color: var(--text-muted);
+      }
+
+      #diagnostics-preview {
+        margin: 8px 0 0;
+        padding: 10px;
+        white-space: pre-wrap;
+        word-break: break-word;
       }
 
       .toast-container {
@@ -627,6 +761,18 @@
             <span class="status-label" data-i18n="statusSite">站點</span>
             <span id="opt-site" class="status-value status-info">-</span>
           </div>
+          <div class="status-item">
+            <span class="status-label" data-i18n="labelCookiePermission">Cookie 權限</span>
+            <span id="opt-cookie-permission" class="status-value status-info">-</span>
+          </div>
+          <div class="status-item">
+            <span class="status-label" data-i18n="labelSitePermission">站點權限</span>
+            <span id="opt-site-permission" class="status-value status-info">-</span>
+          </div>
+          <div class="status-item">
+            <span class="status-label" data-i18n="labelExtensionVersion">擴充功能版本</span>
+            <span id="opt-version" class="status-value status-info">-</span>
+          </div>
         </div>
         <div id="site-guard-banner" class="banner banner-error hidden" role="alert">
           <span data-i18n="siteChangeDetectedNotice">網站可能已改版，已暫停自動簽到與重試。</span>
@@ -655,6 +801,80 @@
             </button>
           </div>
         </div>
+        <div class="buttons">
+          <button
+            id="test-notification"
+            class="btn btn-secondary"
+            type="button"
+            data-i18n="btnTestNotification"
+          >
+            發送測試通知
+          </button>
+          <button
+            id="recheck-permissions"
+            class="btn btn-secondary"
+            type="button"
+            data-i18n="btnRecheckPermissions"
+          >
+            重新檢查權限
+          </button>
+          <button id="rearm-alarms" class="btn btn-secondary" type="button" data-i18n="btnRearmAlarms">
+            重新排程鬧鐘
+          </button>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="profiles-heading">
+        <h2 id="profiles-heading" data-i18n="sectionSiteProfiles">站點設定檔</h2>
+        <p class="hint" data-i18n="siteProfilesHint">
+          可管理多個使用 dsu_amupper 的 Discuz!
+          站點；切換站點會保留各站點獨立的簽到狀態、歷史與統計，自訂站點需另行授予站點權限。
+        </p>
+        <div class="grid-2">
+          <div class="field">
+            <label class="field-label" for="site-profile-select" data-i18n="labelSiteProfileSelect"
+              >目前站點設定檔</label
+            >
+            <select id="site-profile-select"></select>
+          </div>
+          <div class="field">
+            <label class="field-label" for="new-profile-name" data-i18n="labelNewProfileName"
+              >新站點名稱</label
+            >
+            <input type="text" id="new-profile-name" maxlength="60" placeholder="My Forum" />
+          </div>
+          <div class="field">
+            <label class="field-label" for="new-profile-url" data-i18n="labelNewProfileUrl">新站點網址</label>
+            <input type="text" id="new-profile-url" inputmode="url" placeholder="https://example.com" />
+          </div>
+          <div class="field">
+            <label class="field-label" for="new-profile-task-id" data-i18n="labelNewProfileTaskId"
+              >每週任務 ID</label
+            >
+            <input type="text" id="new-profile-task-id" inputmode="numeric" maxlength="6" value="7" />
+          </div>
+        </div>
+        <div class="buttons">
+          <button
+            id="switch-site-profile"
+            class="btn btn-primary"
+            type="button"
+            data-i18n="btnSwitchSiteProfile"
+          >
+            切換站點
+          </button>
+          <button id="add-site-profile" class="btn btn-secondary" type="button" data-i18n="btnAddSiteProfile">
+            新增／更新站點設定檔
+          </button>
+          <button
+            id="delete-site-profile"
+            class="btn btn-secondary"
+            type="button"
+            data-i18n="btnDeleteSiteProfile"
+          >
+            刪除選取站點
+          </button>
+        </div>
       </section>
 
       <section class="card" aria-labelledby="settings-heading">
@@ -671,6 +891,33 @@
             spellcheck="false"
             placeholder="https://apk.tw"
             style="width: 320px; max-width: 60%"
+          />
+        </div>
+        <p class="hint" data-i18n="siteAdvancedHint">
+          進階：若站點使用不同簽到外掛，可調整簽到按鈕選擇器與外掛路徑（路徑需包含 {formhash}）。
+        </p>
+        <div class="field" style="margin-bottom: 8px">
+          <label class="field-label" for="sign-in-button-selector" data-i18n="labelSignInButtonSelector"
+            >簽到按鈕選擇器</label
+          >
+          <input
+            type="text"
+            id="sign-in-button-selector"
+            spellcheck="false"
+            placeholder="#my_amupper"
+            style="width: 320px; max-width: 60%"
+          />
+        </div>
+        <div class="field" style="margin-bottom: 8px">
+          <label class="field-label" for="sign-in-plugin-path" data-i18n="labelSignInPluginPath"
+            >簽到外掛路徑</label
+          >
+          <input
+            type="text"
+            id="sign-in-plugin-path"
+            spellcheck="false"
+            placeholder="/plugin.php?id=dsu_amupper:pper&infloat=1&ajax=1&formhash={formhash}"
+            style="width: 420px; max-width: 70%"
           />
         </div>
         <div class="grid-2">
@@ -812,6 +1059,15 @@
             <input type="text" id="weekly-task-id" inputmode="numeric" maxlength="6" value="7" />
           </div>
           <div class="field">
+            <label class="field-label" for="weekly-task-auto-detect" data-i18n="labelWeeklyTaskAutoDetect"
+              >自動偵測每週任務 ID</label
+            >
+            <label class="toggle">
+              <input type="checkbox" id="weekly-task-auto-detect" aria-label="自動偵測每週任務 ID" />
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+          <div class="field">
             <label class="field-label" for="weekly-task-time" data-i18n="labelWeeklyTaskTime"
               >每週任務時間（週一）</label
             >
@@ -888,6 +1144,9 @@
             <span data-i18n="calendarLegendToday">今天</span>
           </span>
         </div>
+        <h3 data-i18n="heatmapTitle">近 90 天簽到熱力圖</h3>
+        <p id="heatmap-summary" class="hint"></p>
+        <div id="history-heatmap" class="heatmap"></div>
         <div class="report-cards">
           <div class="report-card">
             <span data-i18n="monthlyReportSignedDays">簽到天數</span>
@@ -917,6 +1176,13 @@
             data-i18n="btnExportHistoryCsv"
           >
             匯出歷史 CSV
+          </button>
+        </div>
+        <h3 data-i18n="historyListTitle">歷史記錄</h3>
+        <div id="history-list" class="data-list"></div>
+        <div class="buttons">
+          <button id="clear-history" class="btn btn-secondary" type="button" data-i18n="btnClearHistory">
+            清除簽到歷史
           </button>
         </div>
       </section>
@@ -957,6 +1223,44 @@
             匯出每週 CSV
           </button>
         </div>
+        <h3 data-i18n="weeklyHistoryTitle">每週歷史</h3>
+        <div id="weekly-history-list" class="data-list"></div>
+        <div class="buttons">
+          <button
+            id="clear-weekly-history"
+            class="btn btn-secondary"
+            type="button"
+            data-i18n="btnClearWeeklyHistory"
+          >
+            清除每週歷史
+          </button>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="opt-logs-heading">
+        <h2 id="opt-logs-heading" data-i18n="logsTitle">簽到日誌</h2>
+        <div class="log-toolbar">
+          <select id="opt-log-filter" aria-label="日誌篩選">
+            <option value="all" data-i18n="logFilterAll">全部</option>
+            <option value="success" data-i18n="logFilterSuccess">成功</option>
+            <option value="error" data-i18n="logFilterError">失敗</option>
+          </select>
+          <input
+            type="search"
+            id="opt-log-search"
+            placeholder="搜尋日誌..."
+            data-i18n-placeholder="logSearchPlaceholder"
+          />
+        </div>
+        <div id="opt-logs-container" class="data-list"></div>
+        <div class="buttons">
+          <button id="refresh-logs" class="btn btn-secondary" type="button" data-i18n="btnRefreshLogs">
+            重新整理日誌
+          </button>
+          <button id="clear-logs" class="btn btn-secondary" type="button" data-i18n="btnClearLogs">
+            清除日誌
+          </button>
+        </div>
       </section>
 
       <section class="card" aria-labelledby="data-heading">
@@ -975,6 +1279,15 @@
             <input type="number" id="history-retention-days" min="30" max="1095" step="30" value="180" />
           </div>
           <div class="field">
+            <label class="field-label" for="skip-weekends" data-i18n="labelSkipWeekends"
+              >週末略過自動簽到</label
+            >
+            <label class="toggle">
+              <input type="checkbox" id="skip-weekends" aria-label="週末略過自動簽到" />
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+          <div class="field">
             <label class="field-label" for="auto-backup-enabled" data-i18n="labelAutoBackupEnabled"
               >每週自動備份</label
             >
@@ -982,6 +1295,15 @@
               <input type="checkbox" id="auto-backup-enabled" aria-label="每週自動備份" />
               <span class="toggle-slider"></span>
             </label>
+          </div>
+          <div class="field">
+            <label
+              class="field-label"
+              for="auto-backup-retention-count"
+              data-i18n="labelAutoBackupRetentionCount"
+              >自動備份保留份數</label
+            >
+            <input type="number" id="auto-backup-retention-count" min="1" max="10" step="1" value="3" />
           </div>
           <div class="field">
             <label class="field-label" for="site-change-guard-enabled" data-i18n="labelSiteChangeGuardEnabled"
@@ -1006,6 +1328,8 @@
           </button>
         </div>
         <div class="backup-info" id="backup-info" data-i18n="backupInfoNone">尚無自動備份</div>
+        <h3 data-i18n="backupListTitle">自動備份列表</h3>
+        <div id="backup-list" class="data-list"></div>
         <div class="field" style="margin-top: 12px">
           <label class="field-label" for="import-mode" data-i18n="labelImportMode">匯入模式</label>
           <select id="import-mode">
@@ -1020,6 +1344,24 @@
         </div>
         <input type="file" id="import-file" class="hidden" accept="application/json,.json" />
 
+        <h3 data-i18n="dataManagementTitle">資料管理</h3>
+        <div class="buttons">
+          <button
+            id="clear-auto-backup"
+            class="btn btn-secondary"
+            type="button"
+            data-i18n="btnClearAutoBackup"
+          >
+            清除自動備份
+          </button>
+          <button id="reset-settings" class="btn btn-secondary" type="button" data-i18n="btnResetSettings">
+            重設設定
+          </button>
+          <button id="clear-all-data" class="btn btn-danger" type="button" data-i18n="btnClearAllData">
+            清除所有本機資料
+          </button>
+        </div>
+
         <h3 data-i18n="sectionDebug">Debug 模式與診斷</h3>
         <p class="hint" data-i18n="privacyNote">
           診斷包會自動移除 cookie、formhash、token、Email 等敏感資訊。
@@ -1033,6 +1375,12 @@
             <span class="toggle-slider"></span>
           </label>
         </div>
+        <div class="field">
+          <label class="field-label" for="debug-log-retention-hours" data-i18n="labelDebugLogRetentionHours"
+            >除錯日誌保留時數（0 = 不自動清除）</label
+          >
+          <input type="number" id="debug-log-retention-hours" min="0" max="720" step="1" value="0" />
+        </div>
         <div class="buttons">
           <button
             id="copy-diagnostics-bundle"
@@ -1041,6 +1389,14 @@
             data-i18n="btnCopyDiagnosticsBundle"
           >
             複製去識別化診斷包
+          </button>
+          <button
+            id="preview-diagnostics-bundle"
+            class="btn btn-secondary"
+            type="button"
+            data-i18n="btnPreviewDiagnosticsBundle"
+          >
+            預覽去識別化診斷包
           </button>
           <button
             id="download-diagnostics-bundle"
@@ -1058,11 +1414,37 @@
           >
             重新整理除錯日誌
           </button>
+          <button
+            id="export-debug-logs"
+            class="btn btn-secondary"
+            type="button"
+            data-i18n="btnExportDebugLogs"
+          >
+            匯出除錯日誌
+          </button>
           <button id="clear-debug-logs" class="btn btn-secondary" type="button" data-i18n="btnClearDebugLogs">
             清除除錯日誌
           </button>
         </div>
+        <h3 data-i18n="diagnosticsPreviewTitle">診斷包預覽</h3>
+        <pre id="diagnostics-preview" class="debug-logs hidden"></pre>
         <h3 data-i18n="debugLogsTitle">除錯日誌</h3>
+        <div class="log-toolbar">
+          <select id="debug-log-filter" aria-label="除錯日誌分類">
+            <option value="all" data-i18n="debugLogFilterAll">全部分類</option>
+            <option value="signin" data-i18n="debugLogFilterSignin">簽到</option>
+            <option value="weekly" data-i18n="debugLogFilterWeekly">每週任務</option>
+            <option value="retry" data-i18n="debugLogFilterRetry">重試</option>
+            <option value="site-change" data-i18n="debugLogFilterSite">頁面訊號</option>
+            <option value="log" data-i18n="debugLogFilterLog">一般日誌</option>
+          </select>
+          <input
+            type="search"
+            id="debug-log-search"
+            placeholder="搜尋除錯日誌..."
+            data-i18n-placeholder="debugLogSearchPlaceholder"
+          />
+        </div>
         <div id="debug-logs-container" class="debug-logs"></div>
       </section>
     </div>

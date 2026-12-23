@@ -10,10 +10,12 @@ import {
   getTodayScheduledTime,
   getNextWeeklyScheduledTime,
   computeRetryDelayMs,
-  isWithinQuietHours
+  isWithinQuietHours,
+  isWeekend
 } from './lib/schedule.js';
 import {
   CURRENT_SCHEMA_VERSION,
+  isValidDateKey,
   normalizeLogs,
   normalizeHistory,
   mergeLogs,
@@ -26,6 +28,7 @@ import {
   classifyWeeklyTaskView,
   classifyWeeklyActionResult,
   extractFormhash,
+  extractWeeklyTaskIds,
   probeSignInHtml
 } from './lib/parser.js';
 import { computeWeeklyStats } from './lib/report.js';
@@ -87,8 +90,32 @@ const STORAGE_KEYS = {
   SITE_CHANGE_STATE: 'apk_tw_site_change_state',
   BACKUP_SNAPSHOT: 'apk_tw_backup_snapshot',
   AUTO_BACKUP: 'apk_tw_auto_backup',
+  AUTO_BACKUPS: 'apk_tw_auto_backups',
+  SITE_DATA: 'apk_tw_site_data',
   DEBUG_LOGS: 'apk_tw_debug_logs'
 };
+
+const SITE_DATA_KEYS = [
+  STORAGE_KEYS.LOGS,
+  STORAGE_KEYS.SIGNED_TODAY,
+  STORAGE_KEYS.WEEKLY_CLAIMED,
+  STORAGE_KEYS.WEEKLY_HISTORY,
+  STORAGE_KEYS.WEEKLY_LAST_RESULT,
+  STORAGE_KEYS.WEEKLY_RETRY_STATE,
+  STORAGE_KEYS.NEXT_WEEKLY_RETRY,
+  STORAGE_KEYS.NEXT_WEEKLY_TASK,
+  STORAGE_KEYS.LAST_SIGN_IN,
+  STORAGE_KEYS.NEXT_ALARM,
+  STORAGE_KEYS.NEXT_REMINDER,
+  STORAGE_KEYS.LAST_CONTENT_ATTEMPT,
+  STORAGE_KEYS.HISTORY,
+  STORAGE_KEYS.RETRY_STATE,
+  STORAGE_KEYS.NEXT_RETRY,
+  STORAGE_KEYS.LAST_LOGIN_TRIGGER,
+  STORAGE_KEYS.LAST_RESULT,
+  STORAGE_KEYS.REMINDER_NOTIFIED,
+  STORAGE_KEYS.SITE_CHANGE_STATE
+];
 
 const RETRYABLE_TRIGGERS = ['auto', 'startup', 'retry', 'login'];
 const BADGE_COLORS = {
@@ -112,6 +139,7 @@ const DEFAULT_SETTINGS = {
   randomDelayMinutes: 0,
   weeklyTaskEnabled: true,
   weeklyTaskId: '7',
+  weeklyTaskAutoDetect: true,
   weeklyTaskTime: DEFAULT_WEEKLY_TASK_TIME,
   contentScriptSignIn: true,
   contentScriptScope: 'all',
@@ -124,9 +152,15 @@ const DEFAULT_SETTINGS = {
   logRetentionCount: 50,
   historyRetentionDays: 180,
   autoBackupEnabled: true,
+  autoBackupRetentionCount: 3,
+  skipWeekends: false,
   siteChangeGuardEnabled: true,
   debugMode: false,
-  siteBaseUrl: DEFAULT_SITE_BASE_URL
+  debugLogRetentionHours: 0,
+  siteBaseUrl: DEFAULT_SITE_BASE_URL,
+  signInButtonSelector: '#my_amupper',
+  signInPluginPath: '/plugin.php?id=dsu_amupper:pper&infloat=1&ajax=1&formhash={formhash}',
+  siteProfiles: []
 };
 
 const BOOLEAN_SETTING_KEYS = [
@@ -137,10 +171,12 @@ const BOOLEAN_SETTING_KEYS = [
   'retryBackoff',
   'retryCutoffEnabled',
   'weeklyTaskEnabled',
+  'weeklyTaskAutoDetect',
   'contentScriptSignIn',
   'reminderEnabled',
   'quietHoursEnabled',
   'autoBackupEnabled',
+  'skipWeekends',
   'siteChangeGuardEnabled',
   'debugMode'
 ];
@@ -150,7 +186,9 @@ const INTEGER_SETTING_RANGES = {
   retryMaxAttempts: [1, 10],
   randomDelayMinutes: [0, 60],
   logRetentionCount: [10, 500],
-  historyRetentionDays: [30, 1095]
+  historyRetentionDays: [30, 1095],
+  debugLogRetentionHours: [0, 720],
+  autoBackupRetentionCount: [1, 10]
 };
 
 const ENUM_SETTING_VALUES = {
@@ -215,6 +253,44 @@ async function fetchWithRetry(url, options = {}, { timeoutMs = 15000, retries = 
   throw lastError;
 }
 
+function normalizeSiteProfiles(raw, settings = {}) {
+  const list = Array.isArray(raw) ? raw : [];
+  const result = [];
+  const seen = new Set();
+  for (const item of list) {
+    if (!item || typeof item !== 'object') continue;
+    const base = normalizeSiteBaseUrl(item.siteBaseUrl);
+    if (!base || seen.has(base)) continue;
+    seen.add(base);
+    const taskId = String(item.weeklyTaskId ?? '').trim();
+    result.push({
+      id: String(item.id || `site-${base}`).slice(0, 120),
+      name:
+        String(item.name || base)
+          .trim()
+          .slice(0, 60) || base,
+      siteBaseUrl: base,
+      weeklyTaskId: /^\d{1,6}$/.test(taskId) ? taskId : '7',
+      weeklyTaskAutoDetect:
+        typeof item.weeklyTaskAutoDetect === 'boolean'
+          ? item.weeklyTaskAutoDetect
+          : settings.weeklyTaskAutoDetect !== false
+    });
+  }
+  const activeBase = normalizeSiteBaseUrl(settings.siteBaseUrl) || DEFAULT_SITE_BASE_URL;
+  if (!seen.has(activeBase)) {
+    const taskId = String(settings.weeklyTaskId ?? '').trim();
+    result.unshift({
+      id: `site-${activeBase}`,
+      name: activeBase.replace(/^https?:\/\//, ''),
+      siteBaseUrl: activeBase,
+      weeklyTaskId: /^\d{1,6}$/.test(taskId) ? taskId : '7',
+      weeklyTaskAutoDetect: settings.weeklyTaskAutoDetect !== false
+    });
+  }
+  return result;
+}
+
 function sanitizeSettings(input, base = DEFAULT_SETTINGS) {
   const result = { ...base };
   const source = input && typeof input === 'object' ? input : {};
@@ -241,6 +317,20 @@ function sanitizeSettings(input, base = DEFAULT_SETTINGS) {
     const normalized = normalizeSiteBaseUrl(source.siteBaseUrl);
     if (normalized) result.siteBaseUrl = normalized;
   }
+  if (typeof source.signInButtonSelector === 'string') {
+    const selector = source.signInButtonSelector.trim();
+    if (selector && selector.length <= 120) result.signInButtonSelector = selector;
+  }
+  if (typeof source.signInPluginPath === 'string') {
+    const path = source.signInPluginPath.trim();
+    if (path.startsWith('/') && path.includes('{formhash}') && path.length <= 300) {
+      result.signInPluginPath = path;
+    }
+  }
+  result.siteProfiles = normalizeSiteProfiles(
+    source.siteProfiles !== undefined ? source.siteProfiles : base.siteProfiles,
+    result
+  );
   return result;
 }
 
@@ -482,19 +572,61 @@ class APKTwBackground {
     }
   }
 
+  async getAutoBackups() {
+    try {
+      const data = await ext.storage.local.get([STORAGE_KEYS.AUTO_BACKUPS, STORAGE_KEYS.AUTO_BACKUP]);
+      let list = Array.isArray(data[STORAGE_KEYS.AUTO_BACKUPS]) ? data[STORAGE_KEYS.AUTO_BACKUPS] : [];
+      if (list.length === 0 && data[STORAGE_KEYS.AUTO_BACKUP]?.data) {
+        const legacy = data[STORAGE_KEYS.AUTO_BACKUP];
+        const createdAt = Number(legacy.createdAt) || Date.now();
+        list = [{ id: `legacy-${createdAt}`, createdAt, data: legacy.data }];
+      }
+      return list
+        .filter((entry) => entry && entry.data && Number.isFinite(Number(entry.createdAt)))
+        .map((entry) => ({
+          id: String(entry.id || `${entry.createdAt}-legacy`),
+          createdAt: Number(entry.createdAt),
+          data: entry.data
+        }))
+        .sort((a, b) => b.createdAt - a.createdAt);
+    } catch {
+      return [];
+    }
+  }
+
+  async getBackups() {
+    const backups = await this.getAutoBackups();
+    return backups.map((entry) => ({
+      id: entry.id,
+      createdAt: entry.createdAt,
+      extensionVersion: entry.data?.extensionVersion || null,
+      logCount: Array.isArray(entry.data?.logs) ? entry.data.logs.length : 0,
+      historyCount: Array.isArray(entry.data?.history) ? entry.data.history.length : 0,
+      weeklyHistoryCount: Array.isArray(entry.data?.weeklyHistory) ? entry.data.weeklyHistory.length : 0
+    }));
+  }
+
   async maybeCreateAutoBackup(force = false) {
     try {
       const settings = await this.getSettings();
-      if (!settings.autoBackupEnabled) return false;
-      const data = await ext.storage.local.get(STORAGE_KEYS.AUTO_BACKUP);
-      const existing = data[STORAGE_KEYS.AUTO_BACKUP];
-      const last = Number(existing?.createdAt) || 0;
-      if (!force && existing && Date.now() - last < AUTO_BACKUP_INTERVAL_MS) return false;
+      if (!settings.autoBackupEnabled && !force) return false;
+      const backups = await this.getAutoBackups();
+      const last = Number(backups[0]?.createdAt) || 0;
+      if (!force && backups.length > 0 && Date.now() - last < AUTO_BACKUP_INTERVAL_MS) {
+        return false;
+      }
       const payload = await this.exportData();
       if (!payload || payload.error) return false;
-      await ext.storage.local.set({
-        [STORAGE_KEYS.AUTO_BACKUP]: { createdAt: Date.now(), data: payload }
-      });
+      const createdAt = Date.now();
+      const snapshot = {
+        id: `${createdAt}-${Math.random().toString(36).slice(2, 8)}`,
+        createdAt,
+        data: payload
+      };
+      const limit = Math.max(1, Math.min(10, Number(settings.autoBackupRetentionCount) || 3));
+      const next = [snapshot, ...backups].slice(0, limit);
+      await ext.storage.local.set({ [STORAGE_KEYS.AUTO_BACKUPS]: next });
+      await ext.storage.local.remove(STORAGE_KEYS.AUTO_BACKUP);
       return true;
     } catch (error) {
       console.warn(`${LOG_PREFIX} 自動備份失敗:`, error);
@@ -878,7 +1010,10 @@ class APKTwBackground {
       }
       if (when === null) {
         await ext.alarms.clear(ALARM_NAME);
-        const next = getNextScheduledTime(now, settings.signInTime, { timeZone });
+        const next = getNextScheduledTime(now, settings.signInTime, {
+          timeZone,
+          skipWeekends: !!settings.skipWeekends
+        });
         const jitterMinutes = Math.max(0, Number(settings.randomDelayMinutes) || 0);
         const jitterMs = jitterMinutes > 0 ? Math.floor(Math.random() * jitterMinutes * 60) * 1000 : 0;
         when = next.getTime() + jitterMs;
@@ -902,7 +1037,10 @@ class APKTwBackground {
       await ext.storage.local.remove(STORAGE_KEYS.NEXT_REMINDER);
       return;
     }
-    const next = getNextScheduledTime(now, settings.reminderTime, { timeZone });
+    const next = getNextScheduledTime(now, settings.reminderTime, {
+      timeZone,
+      skipWeekends: !!settings.skipWeekends
+    });
     const when = next.getTime();
     await ext.alarms.create(REMINDER_ALARM, { when });
     await ext.storage.local.set({ [STORAGE_KEYS.NEXT_REMINDER]: when });
@@ -927,6 +1065,9 @@ class APKTwBackground {
     await this.setupAlarms();
     const settings = await this.getSettings();
     if (!settings.autoSignIn) return;
+    if (settings.skipWeekends && isWeekend(new Date(), { timeZone: getScheduleTimeZone(settings) })) {
+      return;
+    }
     if (await this.isTodaySigned()) return;
     const now = new Date();
     const todayTarget = getTodayScheduledTime(now, settings.signInTime, {
@@ -989,6 +1130,7 @@ class APKTwBackground {
     let clicked = false;
     try {
       const settings = await this.getSettings();
+      const selector = settings.signInButtonSelector || '#my_amupper';
       const forumUrl = buildSiteUrl(settings.siteBaseUrl, FORUM_PATH);
       tab = await ext.tabs.create({ url: forumUrl, active: false });
       if (tab?.id) {
@@ -1003,9 +1145,14 @@ class APKTwBackground {
         try {
           const results = await ext.scripting.executeScript({
             target: { tabId: tab.id },
-            func: () => {
+            func: (buttonSelector) => {
               if (!document.body) return { loading: true, ready: false, hasBtn: false, hasFh: false };
-              const btn = document.getElementById('my_amupper');
+              let btn;
+              try {
+                btn = document.querySelector(buttonSelector);
+              } catch {
+                btn = document.getElementById('my_amupper');
+              }
               const fh = document.querySelector('input[name="formhash"]');
               return {
                 loading: false,
@@ -1013,7 +1160,8 @@ class APKTwBackground {
                 hasBtn: !!btn,
                 hasFh: !!(fh && fh.value)
               };
-            }
+            },
+            args: [selector]
           });
           state = results[0]?.result || null;
         } catch {
@@ -1028,14 +1176,20 @@ class APKTwBackground {
           try {
             await ext.scripting.executeScript({
               target: { tabId: tab.id },
-              func: () => {
-                const btn = document.getElementById('my_amupper');
+              func: (buttonSelector) => {
+                let btn;
+                try {
+                  btn = document.querySelector(buttonSelector);
+                } catch {
+                  btn = document.getElementById('my_amupper');
+                }
                 if (btn) {
                   btn.click();
                   return true;
                 }
                 return false;
-              }
+              },
+              args: [selector]
             });
           } catch {
             /* ignore */
@@ -1048,7 +1202,14 @@ class APKTwBackground {
             try {
               const results = await ext.scripting.executeScript({
                 target: { tabId: tab.id },
-                func: () => !!document.getElementById('my_amupper')
+                func: (buttonSelector) => {
+                  try {
+                    return !!document.querySelector(buttonSelector);
+                  } catch {
+                    return !!document.getElementById('my_amupper');
+                  }
+                },
+                args: [selector]
               });
               if (results[0]?.result === false) break;
             } catch {
@@ -1101,10 +1262,10 @@ class APKTwBackground {
         return missing;
       }
 
-      const url = buildSiteUrl(
-        base,
-        `/plugin.php?id=dsu_amupper:pper&infloat=1&ajax=1&formhash=${encodeURIComponent(formhash)}`
-      );
+      const pluginPath = (
+        settings.signInPluginPath || '/plugin.php?id=dsu_amupper:pper&infloat=1&ajax=1&formhash={formhash}'
+      ).replace('{formhash}', encodeURIComponent(formhash));
+      const url = buildSiteUrl(base, pluginPath);
       const res = await fetchWithRetry(url, {}, { timeoutMs: 15000, retries: 1 });
       if (!res.ok) {
         return { status: 'network', code: 'http_error', message: `HTTP ${res.status}` };
@@ -1155,7 +1316,7 @@ class APKTwBackground {
       const res = await fetchWithTimeout(buildSiteUrl(settings.siteBaseUrl, FORUM_PATH), {}, 8000);
       if (!res.ok) return 'unknown';
       const html = await res.text();
-      return probeSignInHtml(html);
+      return probeSignInHtml(html, settings.signInButtonSelector);
     } catch {
       return 'unknown';
     }
@@ -1279,6 +1440,29 @@ class APKTwBackground {
     return formhash ? `${base}&formhash=${encodeURIComponent(formhash)}` : base;
   }
 
+  async detectWeeklyTaskId(fallbackTaskId, siteBaseUrl) {
+    try {
+      const listRes = await fetchWithTimeout(buildSiteUrl(siteBaseUrl, '/home.php?mod=task'), {}, 8000);
+      if (!listRes.ok) return fallbackTaskId;
+      const ids = extractWeeklyTaskIds(await listRes.text());
+      if (ids.length === 0) return fallbackTaskId;
+      if (ids.length === 1) return ids[0];
+      for (const id of ids.slice(0, 6)) {
+        try {
+          const viewRes = await fetchWithTimeout(this.weeklyTaskUrl('view', '', id, siteBaseUrl), {}, 8000);
+          if (!viewRes.ok) continue;
+          const view = classifyWeeklyTaskView(await viewRes.text(), id);
+          if (view.status === 'available' || view.status === 'claimed') return id;
+        } catch {
+          /* try next candidate */
+        }
+      }
+    } catch {
+      /* fall back to the configured task id */
+    }
+    return fallbackTaskId;
+  }
+
   async _claimWeeklyTask(taskId = '7', trigger = 'auto') {
     const settings = await this.getSettings();
     const siteBaseUrl = settings.siteBaseUrl;
@@ -1289,15 +1473,25 @@ class APKTwBackground {
     if (!(await this.checkLoginStatus())) {
       return { claimed: false, notLoggedIn: true, error: '未登入' };
     }
+    let resolvedTaskId = taskId;
+    if (settings.weeklyTaskAutoDetect) {
+      resolvedTaskId = await this.detectWeeklyTaskId(taskId, siteBaseUrl);
+      if (resolvedTaskId !== taskId) {
+        await this.debugLog('weekly', `自動偵測每週任務 ID: ${resolvedTaskId}`, {
+          configured: taskId,
+          detected: resolvedTaskId
+        });
+      }
+    }
     try {
       const viewRes = await fetchWithRetry(
-        this.weeklyTaskUrl('view', '', taskId, siteBaseUrl),
+        this.weeklyTaskUrl('view', '', resolvedTaskId, siteBaseUrl),
         {},
         { timeoutMs: 15000, retries: 1 }
       );
       if (!viewRes.ok) return { claimed: false, error: `HTTP ${viewRes.status}` };
       const viewText = await viewRes.text();
-      const view = classifyWeeklyTaskView(viewText, taskId);
+      const view = classifyWeeklyTaskView(viewText, resolvedTaskId);
 
       if (view.status === 'login_required') {
         return { claimed: false, notLoggedIn: true, error: '未登入' };
@@ -1315,7 +1509,7 @@ class APKTwBackground {
       }
 
       const applyRes = await fetchWithRetry(
-        this.weeklyTaskUrl('apply', formhash, taskId, siteBaseUrl),
+        this.weeklyTaskUrl('apply', formhash, resolvedTaskId, siteBaseUrl),
         {},
         { timeoutMs: 15000, retries: 1 }
       );
@@ -1330,7 +1524,7 @@ class APKTwBackground {
       );
 
       const drawRes = await fetchWithRetry(
-        this.weeklyTaskUrl('draw', formhash, taskId, siteBaseUrl),
+        this.weeklyTaskUrl('draw', formhash, resolvedTaskId, siteBaseUrl),
         {},
         { timeoutMs: 15000, retries: 1 }
       );
@@ -1347,12 +1541,12 @@ class APKTwBackground {
       // 以任務頁狀態再確認一次
       try {
         const checkRes = await fetchWithRetry(
-          this.weeklyTaskUrl('view', '', taskId, siteBaseUrl),
+          this.weeklyTaskUrl('view', '', resolvedTaskId, siteBaseUrl),
           {},
           { timeoutMs: 15000, retries: 1 }
         );
         if (checkRes.ok) {
-          const check = classifyWeeklyTaskView(await checkRes.text(), taskId);
+          const check = classifyWeeklyTaskView(await checkRes.text(), resolvedTaskId);
           if (check.status === 'claimed') {
             await this.markWeeklyTaskClaimed(trigger);
             console.log(`${LOG_PREFIX} 每週積分已領取（頁面再次確認）`);
@@ -1630,6 +1824,13 @@ class APKTwBackground {
     if (RETRYABLE_TRIGGERS.includes(trigger) && !settings.autoSignIn) {
       return { success: false, error: '自動簽到已關閉' };
     }
+    if (
+      settings.skipWeekends &&
+      trigger !== 'manual' &&
+      isWeekend(new Date(), { timeZone: getScheduleTimeZone(settings) })
+    ) {
+      return { success: false, skipped: true, error: '週末略過自動簽到' };
+    }
     const permission = await this.getPermissionStatus(settings);
     if (!permission.cookies || !permission.site) {
       const error = !permission.site
@@ -1833,6 +2034,37 @@ class APKTwBackground {
     }
   }
 
+  async clearWeeklyHistory() {
+    try {
+      await ext.storage.local.remove(STORAGE_KEYS.WEEKLY_HISTORY);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  async removeWeeklyHistoryEntry(week) {
+    const value = String(week ?? '').trim();
+    if (!/^\d{4}-W\d{2}$/.test(value)) {
+      return { success: false, error: '週次格式不正確' };
+    }
+    try {
+      const history = await this.getWeeklyHistory();
+      const next = history.filter((entry) => entry?.week !== value);
+      if (next.length === history.length) {
+        return { success: false, error: '找不到指定週次記錄' };
+      }
+      if (next.length > 0) {
+        await ext.storage.local.set({ [STORAGE_KEYS.WEEKLY_HISTORY]: next });
+      } else {
+        await ext.storage.local.remove(STORAGE_KEYS.WEEKLY_HISTORY);
+      }
+      return { success: true, remaining: next.length };
+    } catch (error) {
+      return { success: false, error: error.message };
+    }
+  }
+
   // ---------------------------------------------------------------------------
   // Retry policy, history & statistics
   // ---------------------------------------------------------------------------
@@ -1957,6 +2189,37 @@ class APKTwBackground {
     }
   }
 
+  async clearHistory() {
+    try {
+      await ext.storage.local.remove(STORAGE_KEYS.HISTORY);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  async removeHistoryEntry(date) {
+    const value = String(date ?? '').trim();
+    if (!isValidDateKey(value)) {
+      return { success: false, error: '日期格式不正確' };
+    }
+    try {
+      const history = await this.getHistory();
+      const next = history.filter((entry) => entry?.date !== value);
+      if (next.length === history.length) {
+        return { success: false, error: '找不到指定日期記錄' };
+      }
+      if (next.length > 0) {
+        await ext.storage.local.set({ [STORAGE_KEYS.HISTORY]: next });
+      } else {
+        await ext.storage.local.remove(STORAGE_KEYS.HISTORY);
+      }
+      return { success: true, remaining: next.length };
+    } catch (error) {
+      return { success: false, error: error.message };
+    }
+  }
+
   async getStats() {
     const [history, weeklyHistory] = await Promise.all([this.getHistory(), this.getWeeklyHistory()]);
     return {
@@ -1975,7 +2238,12 @@ class APKTwBackground {
       const settings = await this.getSettings();
       if (!settings.debugMode) return;
       const data = await ext.storage.local.get({ [STORAGE_KEYS.DEBUG_LOGS]: [] });
-      const logs = Array.isArray(data[STORAGE_KEYS.DEBUG_LOGS]) ? data[STORAGE_KEYS.DEBUG_LOGS] : [];
+      let logs = Array.isArray(data[STORAGE_KEYS.DEBUG_LOGS]) ? data[STORAGE_KEYS.DEBUG_LOGS] : [];
+      const retentionHours = Math.max(0, Number(settings.debugLogRetentionHours) || 0);
+      if (retentionHours > 0) {
+        const cutoff = Date.now() - retentionHours * 60 * 60 * 1000;
+        logs = logs.filter((entry) => !entry?.timestamp || Number(entry.timestamp) >= cutoff);
+      }
       logs.unshift({
         timestamp: Date.now(),
         category: String(category || 'debug').slice(0, 40),
@@ -2100,7 +2368,7 @@ class APKTwBackground {
 
   async exportData() {
     try {
-      const [settings, logs, history, weeklyHistory, local] = await Promise.all([
+      const [settings, logs, history, weeklyHistory, local, siteDataStore] = await Promise.all([
         this.getSettings(),
         this.getLogs(),
         this.getHistory(),
@@ -2111,7 +2379,8 @@ class APKTwBackground {
           STORAGE_KEYS.LAST_SIGN_IN,
           STORAGE_KEYS.LAST_RESULT,
           STORAGE_KEYS.WEEKLY_LAST_RESULT
-        ])
+        ]),
+        ext.storage.local.get(STORAGE_KEYS.SITE_DATA)
       ]);
       return {
         schema: CURRENT_SCHEMA_VERSION,
@@ -2121,6 +2390,10 @@ class APKTwBackground {
         logs,
         history,
         weeklyHistory,
+        siteData:
+          siteDataStore[STORAGE_KEYS.SITE_DATA] && typeof siteDataStore[STORAGE_KEYS.SITE_DATA] === 'object'
+            ? siteDataStore[STORAGE_KEYS.SITE_DATA]
+            : {},
         state: {
           signedToday: local[STORAGE_KEYS.SIGNED_TODAY] || null,
           weeklyClaimed: local[STORAGE_KEYS.WEEKLY_CLAIMED] || null,
@@ -2207,6 +2480,22 @@ class APKTwBackground {
         }
       }
 
+      if (payload.siteData && typeof payload.siteData === 'object' && !Array.isArray(payload.siteData)) {
+        processedAny = true;
+        if (merge) {
+          const stored = await ext.storage.local.get(STORAGE_KEYS.SITE_DATA);
+          const existing =
+            stored[STORAGE_KEYS.SITE_DATA] && typeof stored[STORAGE_KEYS.SITE_DATA] === 'object'
+              ? stored[STORAGE_KEYS.SITE_DATA]
+              : {};
+          await ext.storage.local.set({
+            [STORAGE_KEYS.SITE_DATA]: { ...existing, ...payload.siteData }
+          });
+        } else {
+          await ext.storage.local.set({ [STORAGE_KEYS.SITE_DATA]: payload.siteData });
+        }
+      }
+
       if (!processedAny) {
         return { success: false, error: '找不到可匯入的設定、日誌或歷史記錄' };
       }
@@ -2228,40 +2517,119 @@ class APKTwBackground {
 
   async getBackupInfo() {
     try {
-      const data = await ext.storage.local.get(STORAGE_KEYS.AUTO_BACKUP);
-      const backup = data[STORAGE_KEYS.AUTO_BACKUP];
-      if (!backup || !backup.data) return { available: false, createdAt: null };
+      const backups = await this.getBackups();
+      if (backups.length === 0) {
+        return { available: false, createdAt: null, backups: [] };
+      }
+      const latest = backups[0];
       return {
         available: true,
-        createdAt: backup.createdAt || null,
-        extensionVersion: backup.data.extensionVersion || null,
-        logCount: Array.isArray(backup.data.logs) ? backup.data.logs.length : 0,
-        historyCount: Array.isArray(backup.data.history) ? backup.data.history.length : 0
+        createdAt: latest.createdAt,
+        extensionVersion: latest.extensionVersion,
+        logCount: latest.logCount,
+        historyCount: latest.historyCount,
+        weeklyHistoryCount: latest.weeklyHistoryCount,
+        backups
       };
     } catch (error) {
-      return { available: false, error: error.message };
+      return { available: false, error: error.message, backups: [] };
     }
   }
 
   async backupNow() {
     const created = await this.maybeCreateAutoBackup(true);
-    if (!created) return { success: false, error: '備份失敗，請確認自動備份已啟用' };
+    if (!created) return { success: false, error: '備份失敗，請稍後再試' };
     return { success: true, backup: await this.getBackupInfo() };
   }
 
-  async restoreAutoBackup() {
+  async restoreAutoBackup(backupId = null) {
     try {
-      const data = await ext.storage.local.get(STORAGE_KEYS.AUTO_BACKUP);
-      const backup = data[STORAGE_KEYS.AUTO_BACKUP];
+      const backups = await this.getAutoBackups();
+      const backup = backupId ? backups.find((entry) => entry.id === backupId) : backups[0];
       if (!backup?.data) return { success: false, error: '找不到可還原的自動備份' };
       const result = await this.importData(backup.data, { mode: 'replace' });
       if (result.success) {
         await this.addLog('已從自動備份還原資料', true);
         await this.applyRetention();
       }
-      return result;
+      return { ...result, backupId: backup.id };
     } catch (error) {
       return { success: false, error: `還原備份失敗: ${error.message}` };
+    }
+  }
+
+  async deleteAutoBackup(backupId) {
+    const id = String(backupId ?? '').trim();
+    if (!id) return { success: false, error: '缺少備份 ID' };
+    try {
+      const backups = await this.getAutoBackups();
+      const next = backups.filter((entry) => entry.id !== id);
+      if (next.length === backups.length) {
+        return { success: false, error: '找不到指定備份' };
+      }
+      if (next.length > 0) {
+        await ext.storage.local.set({ [STORAGE_KEYS.AUTO_BACKUPS]: next });
+      } else {
+        await ext.storage.local.remove([STORAGE_KEYS.AUTO_BACKUPS, STORAGE_KEYS.AUTO_BACKUP]);
+      }
+      return { success: true, remaining: next.length };
+    } catch (error) {
+      return { success: false, error: error.message };
+    }
+  }
+
+  async clearAutoBackup() {
+    try {
+      await ext.storage.local.remove([
+        STORAGE_KEYS.AUTO_BACKUP,
+        STORAGE_KEYS.AUTO_BACKUPS,
+        STORAGE_KEYS.BACKUP_SNAPSHOT
+      ]);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  async resetSettings() {
+    return this.saveSettings({ ...DEFAULT_SETTINGS });
+  }
+
+  async clearAllLocalData() {
+    try {
+      await this.clearRetry();
+      await this.clearWeeklyRetry();
+      await ext.storage.local.remove([
+        STORAGE_KEYS.LOGS,
+        STORAGE_KEYS.SIGNED_TODAY,
+        STORAGE_KEYS.WEEKLY_CLAIMED,
+        STORAGE_KEYS.WEEKLY_HISTORY,
+        STORAGE_KEYS.WEEKLY_LAST_RESULT,
+        STORAGE_KEYS.WEEKLY_RETRY_STATE,
+        STORAGE_KEYS.NEXT_WEEKLY_RETRY,
+        STORAGE_KEYS.NEXT_WEEKLY_TASK,
+        STORAGE_KEYS.LAST_SIGN_IN,
+        STORAGE_KEYS.NEXT_ALARM,
+        STORAGE_KEYS.NEXT_REMINDER,
+        STORAGE_KEYS.LAST_CONTENT_ATTEMPT,
+        STORAGE_KEYS.HISTORY,
+        STORAGE_KEYS.RETRY_STATE,
+        STORAGE_KEYS.NEXT_RETRY,
+        STORAGE_KEYS.LAST_LOGIN_TRIGGER,
+        STORAGE_KEYS.LAST_RESULT,
+        STORAGE_KEYS.REMINDER_NOTIFIED,
+        STORAGE_KEYS.SITE_CHANGE_STATE,
+        STORAGE_KEYS.BACKUP_SNAPSHOT,
+        STORAGE_KEYS.AUTO_BACKUP,
+        STORAGE_KEYS.AUTO_BACKUPS,
+        STORAGE_KEYS.SITE_DATA,
+        STORAGE_KEYS.DEBUG_LOGS
+      ]);
+      await this.setupAlarms();
+      await this.updateBadge();
+      return { success: true };
+    } catch (error) {
+      return { success: false, error: error.message };
     }
   }
 
@@ -2296,8 +2664,21 @@ class APKTwBackground {
       getDiagnostics: () => this.getDiagnostics(),
       clearSiteChangeGuard: () => this.clearSiteChangeGuard(),
       getBackupInfo: () => this.getBackupInfo(),
+      getBackups: () => this.getBackups(),
       backupNow: () => this.backupNow(),
-      restoreAutoBackup: () => this.restoreAutoBackup(),
+      restoreAutoBackup: () => this.restoreAutoBackup(message.backupId),
+      deleteAutoBackup: () => this.deleteAutoBackup(message.backupId),
+      getSiteProfiles: () => this.getSiteProfiles(),
+      saveSiteProfile: () => this.saveSiteProfile(message.profile),
+      switchSiteProfile: () => this.switchSiteProfile(message.id),
+      deleteSiteProfile: () => this.deleteSiteProfile(message.id),
+      clearHistory: () => this.clearHistory(),
+      removeHistoryEntry: () => this.removeHistoryEntry(message.date),
+      clearWeeklyHistory: () => this.clearWeeklyHistory(),
+      removeWeeklyHistoryEntry: () => this.removeWeeklyHistoryEntry(message.week),
+      clearAutoBackup: () => this.clearAutoBackup(),
+      resetSettings: () => this.resetSettings(),
+      clearAllLocalData: () => this.clearAllLocalData(),
       exportData: () => this.exportData(),
       importData: () => this.importData(message.data, { mode: message.mode }),
       getPermissionStatus: () => this.getPermissionStatus(),
@@ -2305,6 +2686,8 @@ class APKTwBackground {
         await this.handlePermissionsChanged();
         return { success: true, permissions: await this.getPermissionStatus() };
       },
+      testNotification: () => this.sendTestNotification(),
+      rescheduleAlarms: () => this.rescheduleAlarms(),
       openLogin: () => this.openLoginPage(),
       openForum: () => this.openForum()
     };
@@ -2498,6 +2881,176 @@ class APKTwBackground {
     }
   }
 
+  async snapshotSiteData(siteBaseUrl) {
+    const base = normalizeSiteBaseUrl(siteBaseUrl) || DEFAULT_SITE_BASE_URL;
+    try {
+      const [active, stored] = await Promise.all([
+        ext.storage.local.get(SITE_DATA_KEYS),
+        ext.storage.local.get(STORAGE_KEYS.SITE_DATA)
+      ]);
+      const map =
+        stored[STORAGE_KEYS.SITE_DATA] && typeof stored[STORAGE_KEYS.SITE_DATA] === 'object'
+          ? { ...stored[STORAGE_KEYS.SITE_DATA] }
+          : {};
+      map[base] = active;
+      await ext.storage.local.set({ [STORAGE_KEYS.SITE_DATA]: map });
+    } catch (error) {
+      console.warn(`${LOG_PREFIX} 儲存站點資料快照失敗:`, error);
+    }
+  }
+
+  async restoreSiteData(siteBaseUrl) {
+    const base = normalizeSiteBaseUrl(siteBaseUrl) || DEFAULT_SITE_BASE_URL;
+    try {
+      const stored = await ext.storage.local.get(STORAGE_KEYS.SITE_DATA);
+      const map =
+        stored[STORAGE_KEYS.SITE_DATA] && typeof stored[STORAGE_KEYS.SITE_DATA] === 'object'
+          ? stored[STORAGE_KEYS.SITE_DATA]
+          : {};
+      const data = map[base];
+      await ext.storage.local.remove(SITE_DATA_KEYS);
+      if (data && typeof data === 'object') await ext.storage.local.set(data);
+    } catch (error) {
+      console.warn(`${LOG_PREFIX} 還原站點資料失敗:`, error);
+    }
+  }
+
+  async getSiteProfiles() {
+    const settings = await this.getSettings();
+    const profiles = normalizeSiteProfiles(settings.siteProfiles, settings);
+    const active = profiles.find((profile) => profile.siteBaseUrl === settings.siteBaseUrl);
+    return {
+      activeSiteBaseUrl: settings.siteBaseUrl,
+      activeProfileId: active?.id || null,
+      profiles
+    };
+  }
+
+  async saveSiteProfile(profile) {
+    try {
+      const current = await this.getSettings();
+      const base = normalizeSiteBaseUrl(profile?.siteBaseUrl);
+      if (!base) {
+        return { success: false, error: '站點網址格式不正確（需為 https:// 開頭的網址）' };
+      }
+      const rawTask = String(profile?.weeklyTaskId ?? '').trim();
+      if (rawTask && !/^\d{1,6}$/.test(rawTask)) {
+        return { success: false, error: '每週任務 ID 格式不正確（需為 1–6 位數字）' };
+      }
+      const profiles = normalizeSiteProfiles(current.siteProfiles, current);
+      const id = String(profile?.id || '').trim();
+      let index = id ? profiles.findIndex((entry) => entry.id === id) : -1;
+      if (index < 0) index = profiles.findIndex((entry) => entry.siteBaseUrl === base);
+      const existing = index >= 0 ? profiles[index] : null;
+      const entry = {
+        id: existing?.id || id || `site-${base}`,
+        name:
+          String(profile?.name ?? existing?.name ?? base.replace(/^https?:\/\//, ''))
+            .trim()
+            .slice(0, 60) || base,
+        siteBaseUrl: base,
+        weeklyTaskId: rawTask || existing?.weeklyTaskId || current.weeklyTaskId || '7',
+        weeklyTaskAutoDetect:
+          typeof profile?.weeklyTaskAutoDetect === 'boolean'
+            ? profile.weeklyTaskAutoDetect
+            : (existing?.weeklyTaskAutoDetect ?? current.weeklyTaskAutoDetect !== false)
+      };
+      if (index >= 0) profiles[index] = entry;
+      else profiles.push(entry);
+      const patch = { ...current, siteProfiles: profiles };
+      if (base === current.siteBaseUrl) {
+        patch.weeklyTaskId = entry.weeklyTaskId;
+        patch.weeklyTaskAutoDetect = entry.weeklyTaskAutoDetect;
+      }
+      const next = sanitizeSettings(patch, current);
+      await ext.storage.sync.set(next);
+      return { success: true, settings: next, ...(await this.getSiteProfiles()) };
+    } catch (error) {
+      return { success: false, error: error.message };
+    }
+  }
+
+  async switchSiteProfile(id) {
+    try {
+      const current = await this.getSettings();
+      const profiles = normalizeSiteProfiles(current.siteProfiles, current);
+      const updatedProfiles = profiles.map((profile) =>
+        profile.siteBaseUrl === current.siteBaseUrl
+          ? {
+              ...profile,
+              weeklyTaskId: current.weeklyTaskId,
+              weeklyTaskAutoDetect: current.weeklyTaskAutoDetect
+            }
+          : profile
+      );
+      const key = String(id ?? '').trim();
+      const target =
+        updatedProfiles.find((profile) => profile.id === key) ||
+        updatedProfiles.find((profile) => profile.siteBaseUrl === normalizeSiteBaseUrl(key));
+      if (!target) return { success: false, error: '找不到指定站點設定檔' };
+      const next = sanitizeSettings(
+        {
+          ...current,
+          siteProfiles: updatedProfiles,
+          siteBaseUrl: target.siteBaseUrl,
+          weeklyTaskId: target.weeklyTaskId,
+          weeklyTaskAutoDetect: target.weeklyTaskAutoDetect
+        },
+        current
+      );
+      const siteChanged = next.siteBaseUrl !== current.siteBaseUrl;
+      if (siteChanged) {
+        await this.snapshotSiteData(current.siteBaseUrl);
+        await ext.alarms.clear(RETRY_ALARM);
+        await ext.alarms.clear(WEEKLY_RETRY_ALARM);
+        await this.restoreSiteData(next.siteBaseUrl);
+      }
+      await ext.storage.sync.set(next);
+      await this.setupAlarms({ force: true });
+      if (siteChanged) await this.syncSiteIntegration(next);
+      await this.updateBadge();
+      return {
+        success: true,
+        settings: next,
+        siteChanged,
+        ...(await this.getSiteProfiles())
+      };
+    } catch (error) {
+      return { success: false, error: error.message };
+    }
+  }
+
+  async deleteSiteProfile(id) {
+    try {
+      const current = await this.getSettings();
+      const profiles = normalizeSiteProfiles(current.siteProfiles, current);
+      const target = profiles.find((profile) => profile.id === id);
+      if (!target) return { success: false, error: '找不到指定站點設定檔' };
+      if (target.siteBaseUrl === current.siteBaseUrl) {
+        return { success: false, error: '無法刪除目前使用中的站點，請先切換到其他站點' };
+      }
+      const nextProfiles = profiles.filter((profile) => profile.id !== id);
+      const next = sanitizeSettings({ ...current, siteProfiles: nextProfiles }, current);
+      await ext.storage.sync.set(next);
+      const stored = await ext.storage.local.get(STORAGE_KEYS.SITE_DATA);
+      const map =
+        stored[STORAGE_KEYS.SITE_DATA] && typeof stored[STORAGE_KEYS.SITE_DATA] === 'object'
+          ? { ...stored[STORAGE_KEYS.SITE_DATA] }
+          : {};
+      if (target.siteBaseUrl in map) {
+        delete map[target.siteBaseUrl];
+        if (Object.keys(map).length > 0) {
+          await ext.storage.local.set({ [STORAGE_KEYS.SITE_DATA]: map });
+        } else {
+          await ext.storage.local.remove(STORAGE_KEYS.SITE_DATA);
+        }
+      }
+      return { success: true, settings: next, ...(await this.getSiteProfiles()) };
+    } catch (error) {
+      return { success: false, error: error.message };
+    }
+  }
+
   async saveSettings(settings) {
     try {
       const current = await this.getSettings();
@@ -2510,18 +3063,30 @@ class APKTwBackground {
         if ('siteBaseUrl' in settings && !isValidSiteBaseUrl(settings.siteBaseUrl)) {
           return { success: false, error: '站點網址格式不正確（需為 https:// 開頭的網址）' };
         }
+        if ('signInButtonSelector' in settings) {
+          const selector = String(settings.signInButtonSelector ?? '').trim();
+          if (!selector || selector.length > 120) {
+            return { success: false, error: '簽到按鈕選擇器格式不正確' };
+          }
+        }
+        if ('signInPluginPath' in settings) {
+          const path = String(settings.signInPluginPath ?? '').trim();
+          if (!path.startsWith('/') || !path.includes('{formhash}') || path.length > 300) {
+            return {
+              success: false,
+              error: '簽到外掛路徑格式不正確（需以 / 開頭並包含 {formhash}）'
+            };
+          }
+        }
       }
       const next = sanitizeSettings({ ...current, ...(settings || {}) }, current);
       await ext.storage.sync.set(next);
       const siteChanged = next.siteBaseUrl !== current.siteBaseUrl;
       if (siteChanged) {
-        await ext.storage.local.remove([
-          STORAGE_KEYS.SIGNED_TODAY,
-          STORAGE_KEYS.WEEKLY_CLAIMED,
-          STORAGE_KEYS.SITE_CHANGE_STATE
-        ]);
-        await this.clearRetry();
-        await this.clearWeeklyRetry();
+        await this.snapshotSiteData(current.siteBaseUrl);
+        await ext.alarms.clear(RETRY_ALARM);
+        await ext.alarms.clear(WEEKLY_RETRY_ALARM);
+        await this.restoreSiteData(next.siteBaseUrl);
       }
       if (!next.autoSignIn) {
         await this.clearRetry();
@@ -2553,11 +3118,40 @@ class APKTwBackground {
     }
   }
 
-  async notify(title, message, { kind = 'info' } = {}) {
+  async sendTestNotification() {
+    const ok = await this.notify(
+      msg('notifyTestTitle', 'APK.TW 測試通知'),
+      msg('notifyTestBody', '通知功能正常'),
+      { kind: 'info', force: true }
+    );
+    return { success: !!ok };
+  }
+
+  async rescheduleAlarms() {
+    try {
+      const when = await this.setupAlarms({ force: true });
+      const data = await ext.storage.local.get([
+        STORAGE_KEYS.NEXT_ALARM,
+        STORAGE_KEYS.NEXT_REMINDER,
+        STORAGE_KEYS.NEXT_WEEKLY_TASK
+      ]);
+      return {
+        success: true,
+        nextAlarmTime: data[STORAGE_KEYS.NEXT_ALARM] || when || null,
+        nextReminderTime: data[STORAGE_KEYS.NEXT_REMINDER] || null,
+        nextWeeklyTaskTime: data[STORAGE_KEYS.NEXT_WEEKLY_TASK] || null
+      };
+    } catch (error) {
+      return { success: false, error: error.message };
+    }
+  }
+
+  async notify(title, message, { kind = 'info', force = false } = {}) {
     try {
       const settings = await this.getSettings();
-      if (!settings.notifications) return false;
+      if (!force && !settings.notifications) return false;
       if (
+        !force &&
         settings.quietHoursEnabled &&
         isWithinQuietHours(new Date(), settings.quietHoursStart, settings.quietHoursEnd)
       ) {

@@ -1,5 +1,6 @@
 import { getIsoWeekId, getTaipeiDateKey } from './lib/time.js';
 import {
+  buildHistoryHeatmap,
   buildMonthCalendar,
   buildMonthlyReport,
   computeWeeklyStats,
@@ -26,6 +27,7 @@ const DEFAULT_SETTINGS = {
   randomDelayMinutes: 0,
   weeklyTaskEnabled: true,
   weeklyTaskId: '7',
+  weeklyTaskAutoDetect: true,
   weeklyTaskTime: '00:10',
   contentScriptSignIn: true,
   contentScriptScope: 'all',
@@ -38,13 +40,20 @@ const DEFAULT_SETTINGS = {
   logRetentionCount: 50,
   historyRetentionDays: 180,
   autoBackupEnabled: true,
+  autoBackupRetentionCount: 3,
+  skipWeekends: false,
   siteChangeGuardEnabled: true,
   debugMode: false,
-  siteBaseUrl: 'https://apk.tw'
+  debugLogRetentionHours: 0,
+  siteBaseUrl: 'https://apk.tw',
+  signInButtonSelector: '#my_amupper',
+  signInPluginPath: '/plugin.php?id=dsu_amupper:pper&infloat=1&ajax=1&formhash={formhash}'
 };
 
 const SETTING_FIELDS = [
   { id: 'site-base-url', key: 'siteBaseUrl', type: 'text' },
+  { id: 'sign-in-button-selector', key: 'signInButtonSelector', type: 'text' },
+  { id: 'sign-in-plugin-path', key: 'signInPluginPath', type: 'text' },
   { id: 'auto-signin', key: 'autoSignIn', type: 'checkbox' },
   { id: 'signin-time', key: 'signInTime', type: 'time' },
   { id: 'use-taipei-time', key: 'useTaipeiTime', type: 'checkbox' },
@@ -64,14 +73,18 @@ const SETTING_FIELDS = [
   { id: 'random-delay', key: 'randomDelayMinutes', type: 'number' },
   { id: 'weekly-enabled', key: 'weeklyTaskEnabled', type: 'checkbox' },
   { id: 'weekly-task-id', key: 'weeklyTaskId', type: 'text' },
+  { id: 'weekly-task-auto-detect', key: 'weeklyTaskAutoDetect', type: 'checkbox' },
   { id: 'weekly-task-time', key: 'weeklyTaskTime', type: 'time' },
   { id: 'content-script', key: 'contentScriptSignIn', type: 'checkbox' },
   { id: 'content-script-scope', key: 'contentScriptScope', type: 'select' },
   { id: 'log-retention-count', key: 'logRetentionCount', type: 'number' },
   { id: 'history-retention-days', key: 'historyRetentionDays', type: 'number' },
   { id: 'auto-backup-enabled', key: 'autoBackupEnabled', type: 'checkbox' },
+  { id: 'auto-backup-retention-count', key: 'autoBackupRetentionCount', type: 'number' },
+  { id: 'skip-weekends', key: 'skipWeekends', type: 'checkbox' },
   { id: 'site-change-guard-enabled', key: 'siteChangeGuardEnabled', type: 'checkbox' },
-  { id: 'debug-mode', key: 'debugMode', type: 'checkbox' }
+  { id: 'debug-mode', key: 'debugMode', type: 'checkbox' },
+  { id: 'debug-log-retention-hours', key: 'debugLogRetentionHours', type: 'number' }
 ];
 
 const EXTRA_IDS = [
@@ -85,8 +98,23 @@ const EXTRA_IDS = [
   'opt-next-weekly-task',
   'opt-next-weekly-retry',
   'opt-site',
+  'opt-cookie-permission',
+  'opt-site-permission',
+  'opt-version',
+  'test-notification',
+  'recheck-permissions',
+  'rearm-alarms',
+  'preview-diagnostics-bundle',
+  'diagnostics-preview',
   'site-guard-banner',
   'clear-site-guard',
+  'site-profile-select',
+  'new-profile-name',
+  'new-profile-url',
+  'new-profile-task-id',
+  'switch-site-profile',
+  'add-site-profile',
+  'delete-site-profile',
   'permission-banner',
   'permission-message',
   'grant-cookies',
@@ -96,12 +124,26 @@ const EXTRA_IDS = [
   'current-month',
   'calendar-month-label',
   'calendar-grid',
+  'history-heatmap',
+  'heatmap-summary',
   'report-signed',
   'report-tracked',
   'report-missed',
   'report-rate',
   'export-month-csv',
   'export-history-csv',
+  'history-list',
+  'clear-history',
+  'weekly-history-list',
+  'clear-weekly-history',
+  'opt-log-filter',
+  'opt-log-search',
+  'opt-logs-container',
+  'refresh-logs',
+  'clear-logs',
+  'clear-auto-backup',
+  'reset-settings',
+  'clear-all-data',
   'weekly-total',
   'weekly-streak',
   'weekly-best',
@@ -110,6 +152,7 @@ const EXTRA_IDS = [
   'weekly-recent',
   'export-weekly-csv',
   'backup-info',
+  'backup-list',
   'backup-now',
   'restore-backup',
   'import-mode',
@@ -120,6 +163,9 @@ const EXTRA_IDS = [
   'download-diagnostics-bundle',
   'refresh-debug-logs',
   'clear-debug-logs',
+  'export-debug-logs',
+  'debug-log-filter',
+  'debug-log-search',
   'debug-logs-container',
   'toast-container'
 ];
@@ -145,6 +191,22 @@ function camelCase(id) {
   return id.replace(/-(.)/g, (_, char) => char.toUpperCase());
 }
 
+const TRIGGER_KEYS = {
+  auto: 'triggerAuto',
+  manual: 'triggerManual',
+  startup: 'triggerStartup',
+  retry: 'triggerRetry',
+  login: 'triggerLogin',
+  content: 'triggerContent',
+  weekly: 'triggerWeekly',
+  'weekly-retry': 'triggerWeeklyRetry'
+};
+
+function triggerLabel(trigger) {
+  const key = TRIGGER_KEYS[trigger];
+  return key ? t(key, trigger || '-') : trigger || '-';
+}
+
 function downloadFile(filename, content, mimeType) {
   const blob = new Blob([content], { type: mimeType });
   const url = URL.createObjectURL(blob);
@@ -162,6 +224,14 @@ class APKTwOptions {
     this.el = {};
     this.history = [];
     this.weeklyHistory = [];
+    this.logs = [];
+    this.debugLogs = [];
+    this.backups = [];
+    this.profileState = { profiles: [], activeProfileId: null, activeSiteBaseUrl: '' };
+    this._logFilter = 'all';
+    this._logQuery = '';
+    this._debugFilter = 'all';
+    this._debugQuery = '';
     this._calendar = null;
     this._syncTimer = null;
     this._themeSetting = 'system';
@@ -202,6 +272,9 @@ class APKTwOptions {
 
   init() {
     this.cacheDOM();
+    if (this.el.optVersion) {
+      this.el.optVersion.textContent = ext.runtime.getManifest().version;
+    }
     this.bindEvents();
     this.bindLiveSync();
     this.loadInitialData();
@@ -216,23 +289,54 @@ class APKTwOptions {
     this.el.refreshAll.addEventListener('click', () => this.refreshAll());
     this.el.openForum.addEventListener('click', () => this.openForum());
     this.el.clearSiteGuard.addEventListener('click', () => this.clearSiteGuard());
+    this.el.switchSiteProfile.addEventListener('click', () => this.switchSiteProfile());
+    this.el.addSiteProfile.addEventListener('click', () => this.addSiteProfile());
+    this.el.deleteSiteProfile.addEventListener('click', () => this.deleteSiteProfile());
     this.el.grantCookies.addEventListener('click', () => this.requestCookiePermission());
     this.el.grantSite.addEventListener('click', () => this.requestSitePermission());
+    this.el.testNotification.addEventListener('click', () => this.testNotification());
+    this.el.recheckPermissions.addEventListener('click', () => this.recheckPermissions());
+    this.el.rearmAlarms.addEventListener('click', () => this.rearmAlarms());
+    this.el.previewDiagnosticsBundle.addEventListener('click', () => this.previewDiagnosticsBundle());
     this.el.prevMonth.addEventListener('click', () => this.changeMonth(-1));
     this.el.nextMonth.addEventListener('click', () => this.changeMonth(1));
     this.el.currentMonth.addEventListener('click', () => this.changeMonth(0));
     this.el.exportMonthCsv.addEventListener('click', () => this.exportMonthCsv());
     this.el.exportHistoryCsv.addEventListener('click', () => this.exportHistoryCsv());
     this.el.exportWeeklyCsv.addEventListener('click', () => this.exportWeeklyCsv());
+    this.el.clearHistory.addEventListener('click', () => this.clearHistory());
+    this.el.clearWeeklyHistory.addEventListener('click', () => this.clearWeeklyHistory());
+    this.el.optLogFilter.addEventListener('change', () => {
+      this._logFilter = this.el.optLogFilter.value;
+      this.renderLogs();
+    });
+    this.el.optLogSearch.addEventListener('input', () => {
+      this._logQuery = this.el.optLogSearch.value.trim().toLowerCase();
+      this.renderLogs();
+    });
+    this.el.refreshLogs.addEventListener('click', () => this.refreshLogs());
+    this.el.clearLogs.addEventListener('click', () => this.clearLogs());
     this.el.backupNow.addEventListener('click', () => this.backupNow());
     this.el.restoreBackup.addEventListener('click', () => this.restoreBackup());
     this.el.exportData.addEventListener('click', () => this.exportData());
     this.el.importData.addEventListener('click', () => this.el.importFile.click());
     this.el.importFile.addEventListener('change', () => this.importData());
+    this.el.clearAutoBackup.addEventListener('click', () => this.clearAutoBackup());
+    this.el.resetSettings.addEventListener('click', () => this.resetSettings());
+    this.el.clearAllData.addEventListener('click', () => this.clearAllData());
     this.el.copyDiagnosticsBundle.addEventListener('click', () => this.copyDiagnosticsBundle());
     this.el.downloadDiagnosticsBundle.addEventListener('click', () => this.downloadDiagnosticsBundle());
     this.el.refreshDebugLogs.addEventListener('click', () => this.loadDebugLogs(true));
     this.el.clearDebugLogs.addEventListener('click', () => this.clearDebugLogs());
+    this.el.exportDebugLogs.addEventListener('click', () => this.exportDebugLogs());
+    this.el.debugLogFilter.addEventListener('change', () => {
+      this._debugFilter = this.el.debugLogFilter.value;
+      this.renderDebugLogs(this.debugLogs);
+    });
+    this.el.debugLogSearch.addEventListener('input', () => {
+      this._debugQuery = this.el.debugLogSearch.value.trim().toLowerCase();
+      this.renderDebugLogs(this.debugLogs);
+    });
 
     for (const field of SETTING_FIELDS) {
       const input = this.el[camelCase(field.id)];
@@ -259,22 +363,32 @@ class APKTwOptions {
 
   async loadInitialData() {
     try {
-      const [settings, history, weeklyHistory, cached, backupInfo, debugLogs] = await Promise.all([
-        this.getSettings(),
-        this.sendMessage({ action: 'getHistory' }),
-        this.sendMessage({ action: 'getWeeklyHistory' }),
-        this.sendMessage({ action: 'getCachedStatus' }),
-        this.sendMessage({ action: 'getBackupInfo' }),
-        this.sendMessage({ action: 'getDebugLogs' })
-      ]);
+      const [settings, history, weeklyHistory, logs, cached, backupInfo, debugLogs, profileState] =
+        await Promise.all([
+          this.getSettings(),
+          this.sendMessage({ action: 'getHistory' }),
+          this.sendMessage({ action: 'getWeeklyHistory' }),
+          this.sendMessage({ action: 'getLogs' }),
+          this.sendMessage({ action: 'getCachedStatus' }),
+          this.sendMessage({ action: 'getBackupInfo' }),
+          this.sendMessage({ action: 'getDebugLogs' }),
+          this.sendMessage({ action: 'getSiteProfiles' })
+        ]);
       this.history = Array.isArray(history) ? history : [];
       this.weeklyHistory = Array.isArray(weeklyHistory) ? weeklyHistory : [];
+      this.logs = Array.isArray(logs) ? logs : [];
+      if (profileState && !profileState.error) this.profileState = profileState;
       this.updateSettingsUI(settings);
       this.renderStatus(cached);
       this.updateBackupInfoUI(backupInfo);
-      this.renderDebugLogs(Array.isArray(debugLogs) ? debugLogs : []);
+      this.debugLogs = Array.isArray(debugLogs) ? debugLogs : [];
+      this.renderDebugLogs(this.debugLogs);
+      this.renderSiteProfiles();
       this.renderHistory();
+      this.renderHistoryList();
       this.renderWeeklyStats();
+      this.renderWeeklyHistoryList();
+      this.renderLogs();
     } catch (error) {
       this.showError(t('loadFailed', '載入數據失敗: $1', error.message));
     }
@@ -282,22 +396,32 @@ class APKTwOptions {
 
   async refreshLive() {
     try {
-      const [settings, history, weeklyHistory, cached, backupInfo, debugLogs] = await Promise.all([
-        this.getSettings(),
-        this.sendMessage({ action: 'getHistory' }),
-        this.sendMessage({ action: 'getWeeklyHistory' }),
-        this.sendMessage({ action: 'getCachedStatus' }),
-        this.sendMessage({ action: 'getBackupInfo' }),
-        this.sendMessage({ action: 'getDebugLogs' })
-      ]);
+      const [settings, history, weeklyHistory, logs, cached, backupInfo, debugLogs, profileState] =
+        await Promise.all([
+          this.getSettings(),
+          this.sendMessage({ action: 'getHistory' }),
+          this.sendMessage({ action: 'getWeeklyHistory' }),
+          this.sendMessage({ action: 'getLogs' }),
+          this.sendMessage({ action: 'getCachedStatus' }),
+          this.sendMessage({ action: 'getBackupInfo' }),
+          this.sendMessage({ action: 'getDebugLogs' }),
+          this.sendMessage({ action: 'getSiteProfiles' })
+        ]);
       this.updateSettingsUI(settings);
       if (Array.isArray(history)) this.history = history;
       if (Array.isArray(weeklyHistory)) this.weeklyHistory = weeklyHistory;
+      if (Array.isArray(logs)) this.logs = logs;
+      if (Array.isArray(debugLogs)) this.debugLogs = debugLogs;
+      if (profileState && !profileState.error) this.profileState = profileState;
       this.renderStatus(cached);
       this.updateBackupInfoUI(backupInfo);
-      this.renderDebugLogs(Array.isArray(debugLogs) ? debugLogs : []);
+      this.renderDebugLogs(this.debugLogs);
+      this.renderSiteProfiles();
       this.renderHistory();
+      this.renderHistoryList();
       this.renderWeeklyStats();
+      this.renderWeeklyHistoryList();
+      this.renderLogs();
     } catch {
       /* ignore transient refresh failures */
     }
@@ -405,6 +529,16 @@ class APKTwOptions {
       data.siteBaseUrl || t('defaultSiteUrl', 'https://apk.tw'),
       data.needsSitePermission ? 'warning' : 'info'
     );
+    this.setStatus(
+      this.el.optCookiePermission,
+      data.cookiePermissionGranted ? t('permissionGranted', '已授予') : t('permissionNotGranted', '未授予'),
+      data.cookiePermissionGranted ? 'success' : 'warning'
+    );
+    this.setStatus(
+      this.el.optSitePermission,
+      data.sitePermissionGranted ? t('permissionGranted', '已授予') : t('permissionNotGranted', '未授予'),
+      data.sitePermissionGranted ? 'success' : 'warning'
+    );
     this._status = data;
     const needsCookie = !!data.needsCookiePermission;
     const needsSite = !!data.needsSitePermission;
@@ -481,6 +615,32 @@ class APKTwOptions {
     this.el.reportTracked.textContent = String(report.trackedDays);
     this.el.reportMissed.textContent = String(report.missedDays);
     this.el.reportRate.textContent = `${report.successRate}%`;
+    this.renderHeatmap();
+  }
+
+  renderHeatmap() {
+    const container = this.el.historyHeatmap;
+    if (!container) return;
+    const heatmap = buildHistoryHeatmap(this.history, 90, { todayKey: getTaipeiDateKey() });
+    if (this.el.heatmapSummary) {
+      this.el.heatmapSummary.textContent = t(
+        'heatmapSummary',
+        '近 $1 天簽到 $2 天（$3%）',
+        heatmap.days,
+        heatmap.signedDays,
+        heatmap.successRate
+      );
+    }
+    container.textContent = '';
+    for (const cell of heatmap.cells) {
+      const el = document.createElement('div');
+      el.className = 'heatmap-cell' + (cell.signed ? ' signed' : '') + (cell.isToday ? ' today' : '');
+      el.title = `${cell.date} · ${
+        cell.signed ? triggerLabel(cell.trigger) : t('calendarLegendMissed', '未簽到')
+      }`;
+      el.dataset.date = cell.date;
+      container.appendChild(el);
+    }
   }
 
   renderWeeklyStats() {
@@ -509,17 +669,285 @@ class APKTwOptions {
     }
   }
 
+  renderHistoryList() {
+    const container = this.el.historyList;
+    if (!container) return;
+    container.textContent = '';
+    const entries = [...this.history]
+      .filter((entry) => entry && typeof entry.date === 'string')
+      .sort((a, b) => String(b.date).localeCompare(String(a.date)))
+      .slice(0, 120);
+    if (entries.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'data-empty';
+      empty.textContent = t('historyEmpty', '尚無簽到歷史');
+      container.appendChild(empty);
+      return;
+    }
+    for (const entry of entries) {
+      const row = document.createElement('div');
+      row.className = 'data-row';
+      const main = document.createElement('div');
+      main.className = 'data-row-main';
+      const title = document.createElement('strong');
+      title.textContent = entry.date;
+      const meta = document.createElement('span');
+      meta.className = 'data-row-meta';
+      meta.textContent = `${triggerLabel(entry.trigger)} · ${this.formatTime(entry.timestamp)}`;
+      main.append(title, meta);
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'btn btn-secondary';
+      remove.textContent = t('btnDelete', '刪除');
+      remove.addEventListener('click', () => this.deleteHistoryEntry(entry.date));
+      row.append(main, remove);
+      container.appendChild(row);
+    }
+  }
+
+  renderWeeklyHistoryList() {
+    const container = this.el.weeklyHistoryList;
+    if (!container) return;
+    container.textContent = '';
+    const entries = [...this.weeklyHistory]
+      .filter((entry) => entry && typeof entry.week === 'string')
+      .sort((a, b) => String(b.week).localeCompare(String(a.week)))
+      .slice(0, 120);
+    if (entries.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'data-empty';
+      empty.textContent = t('weeklyHistoryEmpty', '尚無每週領取歷史');
+      container.appendChild(empty);
+      return;
+    }
+    for (const entry of entries) {
+      const row = document.createElement('div');
+      row.className = 'data-row';
+      const main = document.createElement('div');
+      main.className = 'data-row-main';
+      const title = document.createElement('strong');
+      title.textContent = entry.week;
+      const meta = document.createElement('span');
+      meta.className = 'data-row-meta';
+      meta.textContent = `${triggerLabel(entry.trigger)} · ${this.formatTime(entry.timestamp)}`;
+      main.append(title, meta);
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'btn btn-secondary';
+      remove.textContent = t('btnDelete', '刪除');
+      remove.addEventListener('click', () => this.deleteWeeklyHistoryEntry(entry.week));
+      row.append(main, remove);
+      container.appendChild(row);
+    }
+  }
+
+  renderLogs() {
+    const container = this.el.optLogsContainer;
+    if (!container) return;
+    container.textContent = '';
+    const filtered = [...this.logs]
+      .filter((log) => {
+        if (!log || typeof log !== 'object') return false;
+        if (this._logFilter === 'success' && log.success !== true) return false;
+        if (this._logFilter === 'error' && log.success === true) return false;
+        if (this._logQuery) {
+          const message = String(log.message ?? '').toLowerCase();
+          if (!message.includes(this._logQuery)) return false;
+        }
+        return true;
+      })
+      .sort((a, b) => (Number(b.timestamp) || 0) - (Number(a.timestamp) || 0))
+      .slice(0, 200);
+    if (filtered.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'data-empty';
+      empty.textContent =
+        this.logs.length === 0 ? t('noLogs', '尚無日誌記錄') : t('noMatchingLogs', '沒有符合篩選條件的日誌');
+      container.appendChild(empty);
+      return;
+    }
+    for (const log of filtered) {
+      const item = document.createElement('div');
+      item.className = `log-item ${log.success === false ? 'error' : 'success'}`;
+      const time = document.createElement('span');
+      time.className = 'log-time';
+      time.textContent = this.formatTime(log.timestamp);
+      const message = document.createElement('span');
+      message.className = 'log-message';
+      message.textContent = String(log.message ?? '');
+      item.append(time, message);
+      container.appendChild(item);
+    }
+  }
+
+  async deleteHistoryEntry(date) {
+    try {
+      const res = await this.sendMessage({ action: 'removeHistoryEntry', date });
+      if (!res || res.success === false) {
+        this.showError(
+          t('historyEntryDeleteFailed', '刪除歷史記錄失敗: $1', res?.error || t('unknownError', '未知錯誤'))
+        );
+        return;
+      }
+      await this.refreshLive();
+      this.showSuccess(t('historyEntryDeleted', '已刪除歷史記錄'));
+    } catch (error) {
+      this.showError(t('historyEntryDeleteFailed', '刪除歷史記錄失敗: $1', error.message));
+    }
+  }
+
+  async deleteWeeklyHistoryEntry(week) {
+    try {
+      const res = await this.sendMessage({ action: 'removeWeeklyHistoryEntry', week });
+      if (!res || res.success === false) {
+        this.showError(
+          t('weeklyEntryDeleteFailed', '刪除每週歷史失敗: $1', res?.error || t('unknownError', '未知錯誤'))
+        );
+        return;
+      }
+      await this.refreshLive();
+      this.showSuccess(t('weeklyEntryDeleted', '已刪除每週歷史'));
+    } catch (error) {
+      this.showError(t('weeklyEntryDeleteFailed', '刪除每週歷史失敗: $1', error.message));
+    }
+  }
+
+  async clearHistory() {
+    if (!window.confirm(t('historyClearConfirm', '確定要清除所有簽到歷史嗎？'))) return;
+    try {
+      const res = await this.sendMessage({ action: 'clearHistory' });
+      if (res === false) {
+        this.showError(t('historyClearedFailed', '清除簽到歷史失敗'));
+        return;
+      }
+      await this.refreshLive();
+      this.showSuccess(t('historyCleared', '簽到歷史已清除'));
+    } catch (error) {
+      this.showError(t('historyClearedFailed', '清除簽到歷史失敗: $1', error.message));
+    }
+  }
+
+  async clearWeeklyHistory() {
+    if (!window.confirm(t('weeklyHistoryClearConfirm', '確定要清除所有每週歷史嗎？'))) return;
+    try {
+      const res = await this.sendMessage({ action: 'clearWeeklyHistory' });
+      if (res === false) {
+        this.showError(t('weeklyHistoryClearedFailed', '清除每週歷史失敗'));
+        return;
+      }
+      await this.refreshLive();
+      this.showSuccess(t('weeklyHistoryCleared', '每週歷史已清除'));
+    } catch (error) {
+      this.showError(t('weeklyHistoryClearedFailed', '清除每週歷史失敗: $1', error.message));
+    }
+  }
+
+  async refreshLogs() {
+    const logs = await this.sendMessage({ action: 'getLogs' });
+    this.logs = Array.isArray(logs) ? logs : [];
+    this.renderLogs();
+    this.showSuccess(t('refreshed', '已重新整理'));
+  }
+
+  async clearLogs() {
+    if (!window.confirm(t('logsClearConfirm', '確定要清除所有簽到日誌嗎？'))) return;
+    try {
+      const res = await this.sendMessage({ action: 'clearLogs' });
+      if (res === false) {
+        this.showError(t('clearLogsFailed', '清除日誌失敗'));
+        return;
+      }
+      this.logs = [];
+      this.renderLogs();
+      this.showSuccess(t('logsCleared', '日誌已清除'));
+    } catch {
+      this.showError(t('clearLogsFailed', '清除日誌失敗'));
+    }
+  }
+
+  async clearAutoBackup() {
+    if (!window.confirm(t('autoBackupClearConfirm', '確定要清除自動備份嗎？'))) return;
+    try {
+      const res = await this.sendMessage({ action: 'clearAutoBackup' });
+      if (res === false) {
+        this.showError(t('autoBackupClearFailed', '清除自動備份失敗'));
+        return;
+      }
+      await this.refreshLive();
+      this.showSuccess(t('autoBackupCleared', '自動備份已清除'));
+    } catch (error) {
+      this.showError(t('autoBackupClearFailed', '清除自動備份失敗: $1', error.message));
+    }
+  }
+
+  async resetSettings() {
+    if (!window.confirm(t('resetSettingsConfirm', '確定要將所有設定重設為預設值嗎？'))) return;
+    try {
+      const res = await this.sendMessage({ action: 'resetSettings' });
+      if (!res || res.success === false) {
+        this.showError(
+          t('resetSettingsFailed', '重設設定失敗: $1', res?.error || t('unknownError', '未知錯誤'))
+        );
+        return;
+      }
+      await this.loadInitialData();
+      this.showSuccess(t('settingsReset', '設定已重設為預設值'));
+    } catch (error) {
+      this.showError(t('resetSettingsFailed', '重設設定失敗: $1', error.message));
+    }
+  }
+
+  async clearAllData() {
+    if (
+      !window.confirm(
+        t('clearAllDataConfirm', '確定要清除所有本機資料（日誌、歷史、備份、除錯日誌）嗎？設定不會被重設。')
+      )
+    ) {
+      return;
+    }
+    try {
+      const res = await this.sendMessage({ action: 'clearAllLocalData' });
+      if (!res || res.success === false) {
+        this.showError(
+          t('clearAllDataFailed', '清除本機資料失敗: $1', res?.error || t('unknownError', '未知錯誤'))
+        );
+        return;
+      }
+      await this.loadInitialData();
+      this.showSuccess(t('allDataCleared', '所有本機資料已清除'));
+    } catch (error) {
+      this.showError(t('clearAllDataFailed', '清除本機資料失敗: $1', error.message));
+    }
+  }
+
   renderDebugLogs(logs) {
     const container = this.el.debugLogsContainer;
     container.textContent = '';
-    if (!Array.isArray(logs) || logs.length === 0) {
+    const source = Array.isArray(logs) ? logs : [];
+    if (source.length === 0) {
       const empty = document.createElement('div');
       empty.className = 'debug-empty';
       empty.textContent = t('debugLogsEmpty', '尚無除錯日誌（開啟 Debug 模式後才會記錄）');
       container.appendChild(empty);
       return;
     }
-    for (const entry of logs) {
+    const filtered = source.filter((entry) => {
+      if (!entry || typeof entry !== 'object') return false;
+      if (this._debugFilter !== 'all' && entry.category !== this._debugFilter) return false;
+      if (this._debugQuery) {
+        const haystack = `${entry.message ?? ''} ${JSON.stringify(entry.detail ?? '')}`.toLowerCase();
+        if (!haystack.includes(this._debugQuery)) return false;
+      }
+      return true;
+    });
+    if (filtered.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'debug-empty';
+      empty.textContent = t('debugLogsNoMatch', '沒有符合篩選條件的除錯日誌');
+      container.appendChild(empty);
+      return;
+    }
+    for (const entry of filtered) {
       const item = document.createElement('div');
       item.className = 'debug-item';
       const time = document.createElement('span');
@@ -541,8 +969,23 @@ class APKTwOptions {
 
   async loadDebugLogs(showToast) {
     const logs = await this.sendMessage({ action: 'getDebugLogs' });
-    this.renderDebugLogs(Array.isArray(logs) ? logs : []);
+    this.debugLogs = Array.isArray(logs) ? logs : [];
+    this.renderDebugLogs(this.debugLogs);
     if (showToast) this.showSuccess(t('refreshed', '已重新整理'));
+  }
+
+  exportDebugLogs() {
+    try {
+      const stamp = getTaipeiDateKey();
+      downloadFile(
+        `apk-tw-debug-logs-${stamp}.json`,
+        JSON.stringify(this.debugLogs, null, 2),
+        'application/json'
+      );
+      this.showSuccess(t('debugLogsExported', '已匯出除錯日誌'));
+    } catch (error) {
+      this.showError(t('debugLogsExportFailed', '匯出除錯日誌失敗: $1', error.message));
+    }
   }
 
   async clearDebugLogs() {
@@ -552,7 +995,8 @@ class APKTwOptions {
         this.showError(t('clearDebugLogsFailed', '清除除錯日誌失敗'));
         return;
       }
-      this.renderDebugLogs([]);
+      this.debugLogs = [];
+      this.renderDebugLogs(this.debugLogs);
       this.showSuccess(t('debugLogsCleared', '除錯日誌已清除'));
     } catch (error) {
       console.warn(error);
@@ -568,6 +1012,56 @@ class APKTwOptions {
       }
     } catch (error) {
       this.showError(t('openFailed', '打開網站失敗: $1', error.message));
+    }
+  }
+
+  async testNotification() {
+    try {
+      const res = await this.sendMessage({ action: 'testNotification' });
+      if (!res || res.success === false) {
+        this.showError(t('notificationTestFailed', '測試通知失敗'));
+        return;
+      }
+      this.showSuccess(t('notificationTestSent', '已發送測試通知'));
+    } catch (error) {
+      this.showError(t('notificationTestFailed', '測試通知失敗: $1', error.message));
+    }
+  }
+
+  async recheckPermissions() {
+    try {
+      await this.sendMessage({ action: 'refreshPermissions' });
+      await this.loadInitialData();
+      this.showSuccess(t('permissionsRefreshed', '已重新檢查權限'));
+    } catch (error) {
+      this.showError(t('permissionRequestFailed', '要求權限失敗: $1', error.message));
+    }
+  }
+
+  async rearmAlarms() {
+    try {
+      const res = await this.sendMessage({ action: 'rescheduleAlarms' });
+      if (!res || res.success === false) {
+        this.showError(
+          t('alarmsRescheduleFailed', '重新排程鬧鐘失敗: $1', res?.error || t('unknownError', '未知錯誤'))
+        );
+        return;
+      }
+      await this.loadInitialData();
+      this.showSuccess(t('alarmsRescheduled', '已重新排程鬧鐘'));
+    } catch (error) {
+      this.showError(t('alarmsRescheduleFailed', '重新排程鬧鐘失敗: $1', error.message));
+    }
+  }
+
+  async previewDiagnosticsBundle() {
+    try {
+      const bundle = await this.fetchDiagnosticsBundle();
+      this.el.diagnosticsPreview.textContent = JSON.stringify(bundle, null, 2);
+      this.el.diagnosticsPreview.classList.remove('hidden');
+      this.showSuccess(t('diagnosticsPreviewShown', '已產生去識別化診斷包預覽'));
+    } catch (error) {
+      this.showError(t('diagnosticsFailed', '取得診斷資訊失敗: $1', error.message));
     }
   }
 
@@ -612,6 +1106,87 @@ class APKTwOptions {
     }
   }
 
+  renderSiteProfiles() {
+    const select = this.el.siteProfileSelect;
+    if (!select) return;
+    const state = this.profileState || { profiles: [], activeProfileId: null };
+    select.textContent = '';
+    for (const profile of state.profiles || []) {
+      const option = document.createElement('option');
+      option.value = profile.id;
+      option.textContent = `${profile.name} — ${profile.siteBaseUrl}`;
+      select.appendChild(option);
+    }
+    if (state.activeProfileId) select.value = state.activeProfileId;
+  }
+
+  async addSiteProfile() {
+    const name = this.el.newProfileName.value.trim();
+    const siteBaseUrl = this.el.newProfileUrl.value.trim();
+    const weeklyTaskId = this.el.newProfileTaskId.value.trim();
+    if (!isValidSiteBaseUrl(siteBaseUrl)) {
+      this.showError(t('invalidSiteBaseUrl', '站點網址格式不正確（需為 https:// 開頭的網址）'));
+      return;
+    }
+    try {
+      const res = await this.sendMessage({
+        action: 'saveSiteProfile',
+        profile: { name, siteBaseUrl, weeklyTaskId }
+      });
+      if (!res || res.success === false) {
+        this.showError(
+          t('profileSaveFailed', '儲存站點設定檔失敗: $1', res?.error || t('unknownError', '未知錯誤'))
+        );
+        return;
+      }
+      this.el.newProfileName.value = '';
+      this.el.newProfileUrl.value = '';
+      await this.loadInitialData();
+      this.showSuccess(t('profileSaved', '已儲存站點設定檔'));
+    } catch (error) {
+      this.showError(t('profileSaveFailed', '儲存站點設定檔失敗: $1', error.message));
+    }
+  }
+
+  async switchSiteProfile() {
+    const id = this.el.siteProfileSelect.value;
+    if (!id) return;
+    try {
+      const res = await this.sendMessage({ action: 'switchSiteProfile', id });
+      if (!res || res.success === false) {
+        this.showError(
+          t('profileSwitchFailed', '切換站點失敗: $1', res?.error || t('unknownError', '未知錯誤'))
+        );
+        return;
+      }
+      await this.loadInitialData();
+      this.showSuccess(t('profileSwitched', '已切換站點'));
+    } catch (error) {
+      this.showError(t('profileSwitchFailed', '切換站點失敗: $1', error.message));
+    }
+  }
+
+  async deleteSiteProfile() {
+    const id = this.el.siteProfileSelect.value;
+    if (!id) return;
+    if (!window.confirm(t('profileDeleteConfirm', '確定要刪除這個站點設定檔及其站點資料嗎？'))) {
+      return;
+    }
+    try {
+      const res = await this.sendMessage({ action: 'deleteSiteProfile', id });
+      if (!res || res.success === false) {
+        this.showError(
+          t('profileDeleteFailed', '刪除站點設定檔失敗: $1', res?.error || t('unknownError', '未知錯誤'))
+        );
+        return;
+      }
+      await this.loadInitialData();
+      this.showSuccess(t('profileDeleted', '已刪除站點設定檔'));
+    } catch (error) {
+      this.showError(t('profileDeleteFailed', '刪除站點設定檔失敗: $1', error.message));
+    }
+  }
+
   async clearSiteGuard() {
     try {
       const res = await this.sendMessage({ action: 'clearSiteChangeGuard' });
@@ -630,12 +1205,98 @@ class APKTwOptions {
 
   updateBackupInfoUI(info) {
     if (!this.el.backupInfo) return;
+    this.backups = Array.isArray(info?.backups) ? info.backups : [];
     if (info && info.available && info.createdAt) {
       this.el.backupInfo.textContent = t('backupInfoAt', '上次自動備份：$1', this.formatTime(info.createdAt));
       if (this.el.restoreBackup) this.el.restoreBackup.disabled = false;
     } else {
       this.el.backupInfo.textContent = t('backupInfoNone', '尚無自動備份');
       if (this.el.restoreBackup) this.el.restoreBackup.disabled = true;
+    }
+    this.renderBackupList();
+  }
+
+  renderBackupList() {
+    const container = this.el.backupList;
+    if (!container) return;
+    container.textContent = '';
+    if (!Array.isArray(this.backups) || this.backups.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'data-empty';
+      empty.textContent = t('backupEmpty', '尚無備份');
+      container.appendChild(empty);
+      return;
+    }
+    for (const backup of this.backups) {
+      const row = document.createElement('div');
+      row.className = 'data-row';
+      const main = document.createElement('div');
+      main.className = 'data-row-main';
+      const title = document.createElement('strong');
+      title.textContent = this.formatTime(backup.createdAt);
+      const meta = document.createElement('span');
+      meta.className = 'data-row-meta';
+      meta.textContent = [
+        backup.extensionVersion ? `v${backup.extensionVersion}` : null,
+        t('backupLogCount', '日誌 $1 筆', backup.logCount ?? 0),
+        t('backupHistoryCount', '歷史 $1 筆', backup.historyCount ?? 0),
+        t('backupWeeklyCount', '每週 $1 筆', backup.weeklyHistoryCount ?? 0)
+      ]
+        .filter(Boolean)
+        .join(' · ');
+      main.append(title, meta);
+      const actions = document.createElement('div');
+      actions.className = 'buttons';
+      actions.style.marginTop = '0';
+      const restore = document.createElement('button');
+      restore.type = 'button';
+      restore.className = 'btn btn-secondary';
+      restore.textContent = t('btnRestore', '還原');
+      restore.addEventListener('click', () => this.restoreBackupById(backup.id));
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'btn btn-secondary';
+      remove.textContent = t('btnDelete', '刪除');
+      remove.addEventListener('click', () => this.deleteBackup(backup.id));
+      actions.append(restore, remove);
+      row.append(main, actions);
+      container.appendChild(row);
+    }
+  }
+
+  async restoreBackupById(backupId) {
+    if (
+      !window.confirm(t('restoreConfirm', '還原自動備份將覆蓋目前的設定、日誌與歷史記錄，確定要繼續嗎？'))
+    ) {
+      return;
+    }
+    try {
+      const res = await this.sendMessage({ action: 'restoreAutoBackup', backupId });
+      if (!res || res.success === false) {
+        this.showError(t('restoreFailed', '還原備份失敗: $1', res?.error || t('unknownError', '未知錯誤')));
+        return;
+      }
+      await this.loadInitialData();
+      this.showSuccess(t('restoreDone', '已從自動備份還原'));
+    } catch (error) {
+      this.showError(t('restoreFailed', '還原備份失敗: $1', error.message));
+    }
+  }
+
+  async deleteBackup(backupId) {
+    if (!window.confirm(t('backupDeleteConfirm', '確定要刪除這份備份嗎？'))) return;
+    try {
+      const res = await this.sendMessage({ action: 'deleteAutoBackup', backupId });
+      if (!res || res.success === false) {
+        this.showError(
+          t('backupDeleteFailed', '刪除備份失敗: $1', res?.error || t('unknownError', '未知錯誤'))
+        );
+        return;
+      }
+      await this.refreshLive();
+      this.showSuccess(t('backupDeleted', '已刪除備份'));
+    } catch (error) {
+      this.showError(t('backupDeleteFailed', '刪除備份失敗: $1', error.message));
     }
   }
 

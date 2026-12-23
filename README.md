@@ -2,7 +2,7 @@
 
 ![Chrome Extension](https://img.shields.io/badge/Chrome-Extension-green)
 ![Manifest V3](https://img.shields.io/badge/Manifest-V3-blue)
-![Version](https://img.shields.io/badge/version-2.0.0-blue)
+![Version](https://img.shields.io/badge/version-2.1.0-blue)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 
 ## 概述
@@ -29,7 +29,11 @@ Chrome / Edge（Manifest V3）擴充功能，自動為 [APK.TW](https://apk.tw/)
 - **備份與診斷** — 匯出/匯入 JSON（設定、日誌、歷史、每週歷史，不含 cookie；匯入支援覆蓋或合併模式），可立即備份／還原，一鍵複製去識別化診斷包。
 - **Debug 模式與除錯日誌** — 開啟後記錄簽到、重試、每週任務與頁面訊號事件（最多 200 筆），可於選項頁檢視與清除；診斷包會自動移除 cookie、formhash、token、Email 等敏感資訊。
 - **可選權限** — `cookies` 為可選權限：未授予時 popup 與選項頁會顯示提示與授權按鈕，授予後才讀取登入 cookie；未授予時簽到會回報 `cookie_permission_required`，不會誤判為未登入。
-- **其他 Discuz! 站點** — 選項頁可設定站點網址（預設 `https://apk.tw`），自訂站點以逐站 optional host permission 授權後，背景會自動註冊內容腳本、右鍵選單與 cookie 監聽；變更站點會重設當日簽到／每週領取狀態。
+- **其他 Discuz! 站點與站點設定檔** — 選項頁可新增／切換多個站點設定檔（預設 `https://apk.tw`），各自保留獨立簽到狀態、歷史與統計；自訂站點以逐站 optional host permission 授權，背景會自動註冊內容腳本、右鍵選單與 cookie 監聽。
+- **可設定的簽到外掛** — 可調整簽到按鈕選擇器（預設 `#my_amupper`）與外掛路徑（預設 `dsu_amupper:pper` 並支援 `{formhash}` 佔位符），並可自動偵測每週任務 ID。
+- **資料管理與備份** — 選項頁可檢視／搜尋／清除簽到日誌、刪除單筆歷史、清除每週歷史、管理多份自動備份（可設定保留份數、個別還原／刪除）、重設設定或清除所有本機資料。
+- **健康面板與通知測試** — 顯示 Cookie／站點權限、目前站點與版本，可發送測試通知、重新檢查權限、重新排程鬧鐘，並可預覽去識別化診斷包。
+- **熱力圖與進階排程** — 近 90 天簽到熱力圖、可選週末略過自動簽到（排程自動順延至週一）。
 - **Firefox 打包** — `npm run package:firefox` 以 esbuild 將背景打包為事件頁腳本，產生 `dist/firefox/` 與 `dist/apk-tw-signin-extension-firefox-v<version>.zip`。
 - **Playwright E2E** — `npm run test:e2e` 以本機 HTTPS mock Discuz! 站點載入真實擴充功能，驗證權限授予、簽到、每週任務、月曆統計、CSV 與診斷包下載。
 - **介面** — 主題切換（跟隨系統／淺色／深色）、`prefers-reduced-motion`、popup 即時同步、日誌篩選與搜尋、鍵盤焦點樣式、`aria` 標籤、忙碌時鎖定按鈕、`zh_TW` / `en` / `zh_CN` / `ja` 語系。
@@ -76,27 +80,34 @@ Chrome / Edge（Manifest V3）擴充功能，自動為 [APK.TW](https://apk.tw/)
 
 ### 進階設定
 
-| 設定                 | 預設             | 說明                                                       |
-| -------------------- | ---------------- | ---------------------------------------------------------- |
-| 失敗自動重試         | 開               | 簽到失敗時自動安排重試（未登入除外）                       |
-| 重試間隔（分鐘）     | 30               | 5–180 分鐘                                                 |
-| 每日重試上限         | 3                | 1–10 次                                                    |
-| 指數退避重試         | 開               | 每次重試延遲加倍（上限 240 分鐘，含最多 10% 抖動）         |
-| 當日重試截止         | 開               | 超過截止時間即不再排重試                                   |
-| 重試截止時間         | 23:30            | 預設 `23:30`（本地或台北時間依時區設定）                   |
-| 隨機延遲（分鐘）     | 0                | 0–60 分鐘，於排程時間後隨機延遲                            |
-| 自動領取每週積分     | 開               | 簽到成功後自動領取每週任務                                 |
-| 每週任務 ID          | 7                | Discuz! 任務 `id`（1–6 位數字）                            |
-| 每週任務時間（週一） | 00:10            | 獨立每週排程時間                                           |
-| 勿擾時段             | 關               | 開啟後於指定時段（預設 23:00–08:00）不發送通知             |
-| 日誌保留筆數         | 50               | 10–500 筆                                                  |
-| 歷史保留天數         | 180              | 30–1095 天                                                 |
-| 每週自動備份         | 開               | 每 7 天建立本機備份快照，可於資料工具手動備份／還原        |
-| 網站改版保護         | 開               | 連續 3 次無法辨識頁面時暫停自動簽到與重試                  |
-| 瀏覽時自動補簽       | 開               | 內容腳本於 APK.TW 頁面通知背景補簽                         |
-| 內容腳本觸發範圍     | 所有             | 所有 APK.TW 頁面或僅 `forum.php`                           |
-| Debug 模式           | 關               | 記錄除錯日誌（最多 200 筆，自動去除敏感資訊）              |
-| 站點網址             | `https://apk.tw` | 使用 `dsu_amupper` 的 Discuz! 站點；自訂站點需授權站點權限 |
+| 設定                 | 預設               | 說明                                                                        |
+| -------------------- | ------------------ | --------------------------------------------------------------------------- |
+| 失敗自動重試         | 開                 | 簽到失敗時自動安排重試（未登入除外）                                        |
+| 重試間隔（分鐘）     | 30                 | 5–180 分鐘                                                                  |
+| 每日重試上限         | 3                  | 1–10 次                                                                     |
+| 指數退避重試         | 開                 | 每次重試延遲加倍（上限 240 分鐘，含最多 10% 抖動）                          |
+| 當日重試截止         | 開                 | 超過截止時間即不再排重試                                                    |
+| 重試截止時間         | 23:30              | 預設 `23:30`（本地或台北時間依時區設定）                                    |
+| 隨機延遲（分鐘）     | 0                  | 0–60 分鐘，於排程時間後隨機延遲                                             |
+| 自動領取每週積分     | 開                 | 簽到成功後自動領取每週任務                                                  |
+| 每週任務 ID          | 7                  | Discuz! 任務 `id`（1–6 位數字）                                             |
+| 每週任務時間（週一） | 00:10              | 獨立每週排程時間                                                            |
+| 勿擾時段             | 關                 | 開啟後於指定時段（預設 23:00–08:00）不發送通知                              |
+| 日誌保留筆數         | 50                 | 10–500 筆                                                                   |
+| 歷史保留天數         | 180                | 30–1095 天                                                                  |
+| 每週自動備份         | 開                 | 每 7 天建立本機備份快照，可於資料工具手動備份／還原                         |
+| 網站改版保護         | 開                 | 連續 3 次無法辨識頁面時暫停自動簽到與重試                                   |
+| 瀏覽時自動補簽       | 開                 | 內容腳本於 APK.TW 頁面通知背景補簽                                          |
+| 內容腳本觸發範圍     | 所有               | 所有 APK.TW 頁面或僅 `forum.php`                                            |
+| Debug 模式           | 關                 | 記錄除錯日誌（最多 200 筆，自動去除敏感資訊）                               |
+| 除錯日誌保留時數     | 0                  | 0–720 小時；0 表示不自動清除                                                |
+| 站點網址             | `https://apk.tw`   | 使用 `dsu_amupper` 的 Discuz! 站點；自訂站點需授權站點權限                  |
+| 站點設定檔           | `apk.tw`           | 可新增／切換多個站點，各站點保留獨立歷史與狀態                              |
+| 簽到按鈕選擇器       | `#my_amupper`      | CSS selector（支援 `#id`、`.class`、`tag.class`）                           |
+| 簽到外掛路徑         | `dsu_amupper:pper` | 預設 `/plugin.php?id=dsu_amupper:pper&infloat=1&ajax=1&formhash={formhash}` |
+| 每週任務 ID 自動偵測 | 開                 | 從任務列表頁自動找出可領取的任務 ID                                         |
+| 自動備份保留份數     | 3                  | 1–10 份，可於備份列表個別還原或刪除                                         |
+| 週末略過自動簽到     | 關                 | 週末略過排程、啟動補簽與非手動觸發，順延至週一                              |
 
 > 鍵盤快捷鍵：`Alt+Shift+A` 開啟 popup、`Alt+Shift+S` 立即簽到（可於 `chrome://extensions/shortcuts` 自訂）。
 > 首次使用需在 popup 或選項頁點擊「授予 Cookie 權限」；改用自訂站點後需再點擊「授予站點權限」。
@@ -178,6 +189,7 @@ Chrome / Edge（Manifest V3）擴充功能，自動為 [APK.TW](https://apk.tw/)
 │   └── site.js             # 站點網址正規化、來源比對與權限 pattern
 ├── tests/                  # Node 內建測試
 ├── tests/e2e/              # Playwright E2E（本機 mock Discuz! 站點）
+├── tests/fixtures/         # F22 去識別化實站 fixtures（目前為空，待樣本）
 ├── _locales/               # zh_TW（預設）、en、zh_CN、ja
 ├── icons/                  # PNG 圖示（16/48/128；SVG 僅作原始素材）
 ├── scripts/                # 版本檢查、Chrome/Firefox 打包與共用 zip 寫入器
@@ -204,6 +216,7 @@ npm run format:check  # Prettier 格式檢查
 npm run version:check # 檢查 manifest.json / package.json 版本與參照檔案
 npm run package       # 產生 Chrome/Edge 用 dist/apk-tw-signin-extension-v<version>.zip
 npm run package:firefox # 產生 dist/firefox/ 與 Firefox 用 zip
+npm run lint:firefox  # 以 web-ext lint 檢查 Firefox 套件
 npm run sanitize:fixture -- <input> <output> --html # 去識別化實站 fixture
 npm run verify        # lint + test + version:check
 ```
