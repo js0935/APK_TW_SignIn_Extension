@@ -4,6 +4,8 @@
 ![Manifest V3](https://img.shields.io/badge/Manifest-V3-blue)
 ![Version](https://img.shields.io/badge/version-2.1.3-blue)
 ![License](https://img.shields.io/badge/license-MIT-blue)
+![Downloads](https://img.shields.io/github/downloads/js0935/APK_TW_SignIn_Extension/total?label=downloads)
+![Latest Release](https://img.shields.io/github/v/release/js0935/APK_TW_SignIn_Extension?label=latest%20release)
 
 ## 概述
 
@@ -50,6 +52,13 @@ Chrome / Edge（Manifest V3）擴充功能，自動為 [APK.TW](https://apk.tw/)
 ### 從 Release 安裝
 
 至 [Releases](https://github.com/js0935/APK_TW_SignIn_Extension/releases) 下載 `apk-tw-signin-extension-v<version>.zip`，解壓縮後以「載入未封裝項目」載入。
+
+## 下載次數
+
+[![總下載次數](https://img.shields.io/github/downloads/js0935/APK_TW_SignIn_Extension/total?label=downloads)](https://github.com/js0935/APK_TW_SignIn_Extension/releases)
+[![最新版本](https://img.shields.io/github/v/release/js0935/APK_TW_SignIn_Extension?label=latest%20release)](https://github.com/js0935/APK_TW_SignIn_Extension/releases/latest)
+
+> 下載次數由 Shields.io 讀取 GitHub Releases 的附件下載統計，快取關係可能會有數分鐘延遲。
 
 ### Firefox（開發者模式）
 
