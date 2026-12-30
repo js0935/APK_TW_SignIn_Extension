@@ -97,9 +97,43 @@ npm run package:firefox
 - `npx --yes web-ext lint --source-dir dist/firefox --output text` 已通過（0 errors / 0 warnings）。
 - 目前環境未安裝 Firefox，尚待於 Firefox 142+ 手動驗證 alarm、隱藏分頁點擊與 optional host permission 流程。
 
+## 版本更新說明（商店「新增功能」欄位用）
+
+### 2.2.7
+
+> 自動登入修正：新增 Cloudflare 驗證框載入失敗偵測與自動重試（最多 3 次），失敗會寫入日誌並提示檢查廣告阻擋器是否擋住 challenges.cloudflare.com；登入頁改由頁面常駐腳本填表、勾選自動登錄，並在驗證通過後自動送出。
+
+### 2.2.6
+
+> 修正自動登入啟動時序（先寫入啟動狀態再開分頁）與頁面腳本輪詢等待；自動登入流程寫入一般日誌，選項頁按下「立即自動登入」後立即顯示進度訊息。
+
+### 2.2.5
+
+> 自動登入改由登入頁專屬內容腳本處理（填表、每 300ms 確認自動登錄已勾選、等待 Cloudflare Turnstile token 後送出），不再受背景 service worker 暫停影響。
+
+### 2.2.4
+
+> 選項頁按「立即自動登入」時會先自動儲存帳密；缺少帳密或權限時會明確提示並寫入日誌。
+
+### 2.2.3
+
+> 修正殘留舊 cookie 時自動登入直接結束、不填表也不送出的問題。
+
+### 2.2.2
+
+> 延長自動登入等待 Turnstile 時間至 120 秒，改用真實點擊勾選「自動登錄」，並加入表單狀態除錯日誌。
+
+### 2.2.1
+
+> 強制勾選「自動登錄（cookietime）」，Turnstile 完成後自動送出登入表單。
+
+### 2.2.0
+
+> 新增「輔助式自動登入」：選項頁儲存帳密（僅存本機、不同步、不進備份與診斷包），自動開啟登入頁填表並在完成 Cloudflare 人機驗證後送出。
+
 ## 發佈流程
 
 1. 更新 `CHANGELOG.md` 並同步 `manifest.json` / `package.json` 版本（`npm run version:check`）。
 2. 提交變更後建立並推送標籤：`git tag v2.2.7 && git push origin v2.2.7`。
-3. `.github/workflows/release.yml` 會驗證、打包（Chrome 與 Firefox）並建立 GitHub Release 附件。
-4. 從 Release 下載 zip 上傳至 Chrome Web Store / Edge Partner Center / AMO。
+3. `.github/workflows/release.yml` 會驗證、打包（Chrome 與 Firefox）並建立 GitHub Release 附件；Release 內文由 `npm run release:notes <version>`（`scripts/release-notes.mjs`）從 `CHANGELOG.md` 對應版本區段產生。
+4. 從 Release 下載 zip 上傳至 Chrome Web Store / Edge Partner Center / AMO，並把上方「版本更新說明」貼到商店的更新說明欄位。

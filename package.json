@@ -16,6 +16,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "version:check": "node scripts/check-versions.mjs",
+    "release:notes": "node scripts/release-notes.mjs",
     "package": "node scripts/package.mjs",
     "package:firefox": "node scripts/build-firefox.mjs",
     "lint:firefox": "npx --yes web-ext lint --source-dir dist/firefox --output text",
