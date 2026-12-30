@@ -121,10 +121,22 @@
     );
   }
 
+  async function waitForArmed(timeoutMs = 30000) {
+    const deadline = Date.now() + timeoutMs;
+    for (;;) {
+      const armed = await send({ action: 'getAutoLoginArmedState' });
+      if (armed && armed.armed && armed.credentials) {
+        if (armed.credentials.username && armed.credentials.password) return armed;
+        return null;
+      }
+      if (Date.now() > deadline) return null;
+      await sleep(500);
+    }
+  }
+
   async function run() {
-    const armed = await send({ action: 'getAutoLoginArmedState' });
-    if (!armed || !armed.armed || !armed.credentials) return;
-    if (!armed.credentials.username || !armed.credentials.password) return;
+    const armed = await waitForArmed();
+    if (!armed) return;
 
     const expiresAt = Number(armed.expiresAt || 0) || Date.now() + WATCH_LIMIT_MS;
     if (Date.now() > expiresAt) {

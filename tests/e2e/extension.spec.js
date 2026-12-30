@@ -90,6 +90,55 @@ test('grants optional cookie permission, signs in, claims weekly task and export
   }
 });
 
+test('auto login content script fills the form, ticks remember-login and submits after Turnstile resolves', async () => {
+  const app = await launchExtension();
+  try {
+    const popup = await openExtensionPage(app.context, app.extensionId, 'popup.html');
+    await grantCookiesFromPopup(popup);
+    await app.serviceWorker.evaluate(() => globalThis.chrome.storage.sync.set({ debugMode: true }));
+
+    const options = await openExtensionPage(app.context, app.extensionId, 'options.html');
+    await options.locator('#login-username').fill('e2e-user');
+    await options.locator('#login-password').fill('e2e-pass');
+    await options.locator('#save-login-credentials').click();
+    await expect(options.locator('#login-credential-status')).toContainText('e2e-user');
+
+    await options.locator('#auto-login').click();
+
+    await expect.poll(() => app.mock.state.loginSubmissions.length, { timeout: 60000 }).toBeGreaterThan(0);
+
+    const submission = app.mock.state.loginSubmissions[0];
+    expect(submission.username).toBe('e2e-user');
+    expect(submission.password).toBe('e2e-pass');
+    expect(submission.cookietime).toBe('2592000');
+    expect(submission.turnstile).toBe('mock-turnstile-token');
+
+    const debugLogs = await options.evaluate(
+      () =>
+        new Promise((resolve) => globalThis.chrome.runtime.sendMessage({ action: 'getDebugLogs' }, resolve))
+    );
+    expect(debugLogs.some((entry) => entry.category === 'login' && entry.message.includes('[page]'))).toBe(
+      true
+    );
+    await expect
+      .poll(
+        () =>
+          options.evaluate(
+            () =>
+              new Promise((resolve) =>
+                globalThis.chrome.runtime.sendMessage({ action: 'getDebugLogs' }, (logs) =>
+                  resolve(Array.isArray(logs) && logs.some((entry) => entry.message.includes('自動登入成功')))
+                )
+              )
+          ),
+        { timeout: 30000 }
+      )
+      .toBe(true);
+  } finally {
+    await app.close();
+  }
+});
+
 test('without cookie permission the popup shows the permission banner and blocks sign-in', async () => {
   const app = await launchExtension();
   try {

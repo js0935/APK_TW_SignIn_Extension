@@ -2005,6 +2005,7 @@ class APKTwBackground {
     await this.debugLog('login', `[page] ${event}: ${message}`, detail);
     let allow = true;
     if (event === 'submitted') {
+      await this.addLog('自動登入：已送出登入表單', true);
       try {
         const data = await ext.storage.local.get(STORAGE_KEYS.AUTO_LOGIN_ARMED);
         const record = data[STORAGE_KEYS.AUTO_LOGIN_ARMED];
@@ -2025,6 +2026,7 @@ class APKTwBackground {
   async autoLogin() {
     const credentials = await this.getLoginCredentials();
     if (!credentials || !credentials.username || !credentials.password) {
+      await this.addLog('自動登入失敗: 尚未儲存帳號密碼', false);
       await this.debugLog('login', '自動登入失敗: 尚未儲存帳號密碼', {
         hasUsername: !!credentials?.username,
         hasPassword: !!credentials?.password
@@ -2037,6 +2039,7 @@ class APKTwBackground {
     }
     const settings = await this.getSettings();
     if (!(await this.hasCookiesPermission()) || !(await this.hasSiteHostPermission(settings.siteBaseUrl))) {
+      await this.addLog('自動登入失敗: 缺少 Cookie 或站點權限', false);
       await this.debugLog('login', '自動登入失敗: 缺少權限', {});
       return {
         success: false,
@@ -2049,12 +2052,14 @@ class APKTwBackground {
     let submittedAt = 0;
     let lastNote = '';
     try {
+      await this.armAutoLogin(null, 15);
       tab = await ext.tabs.create({
         url: buildSiteUrl(settings.siteBaseUrl, LOGIN_PATH),
         active: true
       });
       const tabId = tab.id;
       await this.armAutoLogin(tabId, 15);
+      await this.addLog('自動登入：已開啟登入分頁，等待人機驗證後自動送出', true);
       await this.debugLog('login', '自動登入已啟動，交由登入頁 helper 填表與送出', { tabId });
       for (let i = 0; i < 150; i++) {
         await sleep(1000);
@@ -2071,6 +2076,7 @@ class APKTwBackground {
         const loggedIn = await this.checkLoginStatus(settings);
         if (loggedIn && !onLoginPage) {
           await this.disarmAutoLogin();
+          await this.addLog('自動登入成功', true);
           await this.debugLog('login', '自動登入成功', { tabId, url: tabUrl });
           return { success: true, tabId, message: '登入成功' };
         }

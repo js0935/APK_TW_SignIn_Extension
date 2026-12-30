@@ -1351,6 +1351,9 @@ class APKTwOptions {
         this.showError(t('loginCredentialsRequired', '請先輸入帳號與密碼並儲存登入資料'));
         return;
       }
+      this.showSuccess(
+        t('loginInProgress', '已開啟登入分頁，等待 Cloudflare 人機驗證後會自動勾選自動登錄並送出')
+      );
       const res = await this.sendMessage({ action: 'autoLogin' });
       if (!res) {
         this.showError(t('loginFailed', '自動登入失敗: $1', t('unknownError', '未知錯誤')));

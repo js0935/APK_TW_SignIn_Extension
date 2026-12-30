@@ -1286,5 +1286,8 @@
   },
   "loginCredentialsRequired": {
     "message": "Enter username and password first, then save login credentials"
+  },
+  "loginInProgress": {
+    "message": "Login tab opened. Finish Cloudflare verification and the form will be submitted automatically."
   }
 }

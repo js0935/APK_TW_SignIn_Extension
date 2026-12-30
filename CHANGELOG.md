@@ -3,6 +3,15 @@
 所有重要變更都記錄於此檔案。格式參考 [Keep a Changelog](https://keepachangelog.com/zh-TW/1.1.0/)，
 版本號遵循 [Semantic Versioning](https://semver.org/lang/zh-TW/)。
 
+## [2.2.6] - 2026-12-31
+
+### Fixed
+
+- 修正自動登入的啟動競態：background 改為**先寫入啟動狀態再開啟登入分頁**，且 `login-autofill.js` 啟動時會每 500ms 輪詢啟動狀態（最多 30 秒），不再因為 service worker 尚未寫入狀態而靜默結束（先前完全沒有 `[page]` 日誌就是這個情況）。
+- 自動登入流程也會寫入一般日誌，即使沒開 Debug 模式也能看出是否執行過：`自動登入：已開啟登入分頁…`、`自動登入：已送出登入表單`、`自動登入成功`、`自動登入失敗: 尚未儲存帳號密碼／缺少 Cookie 或站點權限`。
+- 選項頁按下「立即自動登入」後立刻顯示「已開啟登入分頁，等待 Cloudflare 人機驗證後會自動勾選自動登錄並送出」，不必等 150 秒才知道已開始。
+- 新增 E2E 測試（`tests/e2e/extension.spec.js`）：以模擬登入頁（`cf-turnstile-response` 延遲 2.5 秒才出現）驗證 content script 會填入帳密、勾選 `cookietime`（POST 內容為 `cookietime=2592000`）、等待 token 後送出並完成登入，同時確認 `[page]` 與「自動登入成功」日誌。
+
 ## [2.2.5] - 2026-12-31
 
 ### Fixed
@@ -299,6 +308,7 @@
 - 修正「今日已簽到」早退時跳過每週積分領取的問題。
 - 所有背景請求加上逾時與重試。
 
+[2.2.6]: https://github.com/js0935/APK_TW_SignIn_Extension/compare/v2.2.5...v2.2.6
 [2.2.5]: https://github.com/js0935/APK_TW_SignIn_Extension/compare/v2.2.4...v2.2.5
 [2.2.4]: https://github.com/js0935/APK_TW_SignIn_Extension/compare/v2.2.3...v2.2.4
 [2.2.3]: https://github.com/js0935/APK_TW_SignIn_Extension/compare/v2.2.2...v2.2.3

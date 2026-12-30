@@ -1286,5 +1286,8 @@
   },
   "loginCredentialsRequired": {
     "message": "请先输入账号与密码并保存登录资料"
+  },
+  "loginInProgress": {
+    "message": "已打开登录标签页，完成 Cloudflare 人机验证后会自动勾选自动登录并送出"
   }
 }

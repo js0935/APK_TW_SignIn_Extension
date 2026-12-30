@@ -1286,5 +1286,8 @@
   },
   "loginCredentialsRequired": {
     "message": "請先輸入帳號與密碼並儲存登入資料"
+  },
+  "loginInProgress": {
+    "message": "已開啟登入分頁，等待 Cloudflare 人機驗證後會自動勾選自動登錄並送出"
   }
 }

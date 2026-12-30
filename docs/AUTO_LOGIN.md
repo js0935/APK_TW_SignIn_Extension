@@ -31,8 +31,8 @@
 2. 帳密只儲存在 `chrome.storage.local` 的 `apk_tw_login_credentials`，**不同步、不匯出備份、不進入診斷包**；可隨時清除。
 3. 「立即自動登入」會：
    - 檢查 Cookie／站點權限與已儲存的帳密
-   - 開啟可見的登入分頁，並寫入 15 分鐘有效的啟動狀態 `apk_tw_auto_login_armed`（含本次送出次數，上限 3 次）
-   - 登入頁載入時，專屬 content script `login-autofill.js`（匹配 `https://apk.tw/member.php*`）接手處理：
+   - 先寫入 15 分鐘有效的啟動狀態 `apk_tw_auto_login_armed`（含本次送出次數，上限 3 次），再開啟可見的登入分頁
+   - 登入頁載入時，專屬 content script `login-autofill.js`（匹配 `https://apk.tw/member.php*`）接手處理，啟動時每 500ms 輪詢啟動狀態（最多 30 秒）：
      - 填入 `username`、`password`、`questionid`、`answer`
      - **每 300ms 確認 `cookietime`（自動登錄）已勾選**，未勾選就 `click()`
      - 偵測 `cf-turnstile-response` token；若無 Turnstile 或 token 已就緒，點擊 `loginsubmit`

@@ -1286,5 +1286,8 @@
   },
   "loginCredentialsRequired": {
     "message": "先にユーザー名とパスワードを入力してログイン情報を保存してください"
+  },
+  "loginInProgress": {
+    "message": "ログインタブを開きました。Cloudflare の認証が完了すると自動ログインにチェックして送信します"
   }
 }
