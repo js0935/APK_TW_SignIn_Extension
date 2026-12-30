@@ -2160,6 +2160,22 @@ class APKTwBackground {
     }
   }
 
+  async resetWeeklyClaimState() {
+    try {
+      await ext.alarms.clear(WEEKLY_RETRY_ALARM);
+      await ext.storage.local.remove([
+        STORAGE_KEYS.WEEKLY_CLAIMED,
+        STORAGE_KEYS.WEEKLY_LAST_RESULT,
+        STORAGE_KEYS.WEEKLY_RETRY_STATE,
+        STORAGE_KEYS.NEXT_WEEKLY_RETRY
+      ]);
+      await this.updateBadge();
+      return { success: true };
+    } catch (error) {
+      return { success: false, error: error.message };
+    }
+  }
+
   async removeWeeklyHistoryEntry(week) {
     const value = String(week ?? '').trim();
     if (!/^\d{4}-W\d{2}$/.test(value)) {
@@ -2792,6 +2808,7 @@ class APKTwBackground {
       clearHistory: () => this.clearHistory(),
       removeHistoryEntry: () => this.removeHistoryEntry(message.date),
       clearWeeklyHistory: () => this.clearWeeklyHistory(),
+      resetWeeklyClaimState: () => this.resetWeeklyClaimState(),
       removeWeeklyHistoryEntry: () => this.removeWeeklyHistoryEntry(message.week),
       clearAutoBackup: () => this.clearAutoBackup(),
       resetSettings: () => this.resetSettings(),

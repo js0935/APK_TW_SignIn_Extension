@@ -1154,5 +1154,22 @@
   },
   "labelSkipWeekends": {
     "message": "周末跳过自动签到"
+  },
+  "btnResetWeeklyClaim": {
+    "message": "重置本周领取状态"
+  },
+  "resetWeeklyClaimConfirm": {
+    "message": "确定要重置本周领取状态吗？下次检查或签到时将重新向站点确认。"
+  },
+  "weeklyClaimReset": {
+    "message": "本周领取状态已重置"
+  },
+  "weeklyClaimResetFailed": {
+    "message": "重置本周领取状态失败: $ERROR$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
   }
 }

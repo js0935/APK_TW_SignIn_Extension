@@ -1154,5 +1154,22 @@
   },
   "labelSkipWeekends": {
     "message": "週末略過自動簽到"
+  },
+  "btnResetWeeklyClaim": {
+    "message": "重設本週領取狀態"
+  },
+  "resetWeeklyClaimConfirm": {
+    "message": "確定要重設本週領取狀態嗎？下次檢查或簽到時會重新向網站確認。"
+  },
+  "weeklyClaimReset": {
+    "message": "本週領取狀態已重設"
+  },
+  "weeklyClaimResetFailed": {
+    "message": "重設本週領取狀態失敗: $ERROR$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
   }
 }

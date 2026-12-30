@@ -1154,5 +1154,22 @@
   },
   "labelSkipWeekends": {
     "message": "週末は自動サインインをスキップ"
+  },
+  "btnResetWeeklyClaim": {
+    "message": "今週の受け取り状態をリセット"
+  },
+  "resetWeeklyClaimConfirm": {
+    "message": "今週の受け取り状態をリセットしますか？次回の確認またはサインイン時にサイトへ再確認します。"
+  },
+  "weeklyClaimReset": {
+    "message": "今週の受け取り状態をリセットしました"
+  },
+  "weeklyClaimResetFailed": {
+    "message": "今週の受け取り状態のリセットに失敗しました: $ERROR$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
   }
 }

@@ -135,6 +135,7 @@ const EXTRA_IDS = [
   'history-list',
   'clear-history',
   'weekly-history-list',
+  'reset-weekly-claim',
   'clear-weekly-history',
   'opt-log-filter',
   'opt-log-search',
@@ -305,6 +306,7 @@ class APKTwOptions {
     this.el.exportHistoryCsv.addEventListener('click', () => this.exportHistoryCsv());
     this.el.exportWeeklyCsv.addEventListener('click', () => this.exportWeeklyCsv());
     this.el.clearHistory.addEventListener('click', () => this.clearHistory());
+    this.el.resetWeeklyClaim.addEventListener('click', () => this.resetWeeklyClaim());
     this.el.clearWeeklyHistory.addEventListener('click', () => this.clearWeeklyHistory());
     this.el.optLogFilter.addEventListener('change', () => {
       this._logFilter = this.el.optLogFilter.value;
@@ -824,6 +826,29 @@ class APKTwOptions {
       this.showSuccess(t('historyCleared', '簽到歷史已清除'));
     } catch (error) {
       this.showError(t('historyClearedFailed', '清除簽到歷史失敗: $1', error.message));
+    }
+  }
+
+  async resetWeeklyClaim() {
+    if (
+      !window.confirm(
+        t('resetWeeklyClaimConfirm', '確定要重設本週領取狀態嗎？下次檢查或簽到時會重新向網站確認。')
+      )
+    ) {
+      return;
+    }
+    try {
+      const res = await this.sendMessage({ action: 'resetWeeklyClaimState' });
+      if (!res || res.success === false) {
+        this.showError(
+          t('weeklyClaimResetFailed', '重設本週領取狀態失敗: $1', res?.error || t('unknownError', '未知錯誤'))
+        );
+        return;
+      }
+      await this.loadInitialData();
+      this.showSuccess(t('weeklyClaimReset', '本週領取狀態已重設'));
+    } catch (error) {
+      this.showError(t('weeklyClaimResetFailed', '重設本週領取狀態失敗: $1', error.message));
     }
   }
 

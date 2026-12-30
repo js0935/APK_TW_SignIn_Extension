@@ -1462,6 +1462,30 @@ test('test notification and alarm rescheduling actions work', async () => {
   assert.equal(typeof rearmed.nextAlarmTime, 'number');
 });
 
+test('resetWeeklyClaimState clears claimed state and weekly retry data', async () => {
+  const stub = createChromeStub({
+    cookies: [AUTH_COOKIE],
+    sync: { notifications: false, weeklyTaskEnabled: false },
+    local: {
+      apk_tw_weekly_claimed: '2026-W52',
+      apk_tw_weekly_last_result: { success: true },
+      apk_tw_weekly_retry_state: { week: '2026-W52', attempts: 1 },
+      apk_tw_next_weekly_retry: Date.now() + 60000,
+      apk_tw_weekly_history: [{ week: '2026-W52', timestamp: 1, trigger: 'weekly' }]
+    }
+  });
+  stub.alarms.set('weeklyRetry', { name: 'weeklyRetry', scheduledTime: Date.now() + 60000 });
+  await loadBackground(stub);
+  const res = await sendMessage(stub, { action: 'resetWeeklyClaimState' });
+  assert.equal(res.success, true);
+  assert.equal(stub.localStore.apk_tw_weekly_claimed, undefined);
+  assert.equal(stub.localStore.apk_tw_weekly_last_result, undefined);
+  assert.equal(stub.localStore.apk_tw_weekly_retry_state, undefined);
+  assert.equal(stub.localStore.apk_tw_next_weekly_retry, undefined);
+  assert.equal(stub.localStore.apk_tw_weekly_history.length, 1);
+  assert.equal(stub.alarms.has('weeklyRetry'), false);
+});
+
 test('history, weekly history, backup and local data management actions work', async () => {
   const stub = createChromeStub({
     cookies: [AUTH_COOKIE],
