@@ -1283,5 +1283,8 @@
   },
   "loginQuestion7": {
     "message": "駕駛執照最後四位數字"
+  },
+  "loginCredentialsRequired": {
+    "message": "請先輸入帳號與密碼並儲存登入資料"
   }
 }

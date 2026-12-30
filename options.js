@@ -1320,6 +1320,37 @@ class APKTwOptions {
 
   async autoLogin() {
     try {
+      const username = this.el.loginUsername.value.trim();
+      const password = this.el.loginPassword.value;
+      const currentStatus = this._loginStatus || {};
+      if (username && password) {
+        const saveRes = await this.sendMessage({
+          action: 'saveLoginCredentials',
+          credentials: {
+            username,
+            password,
+            questionId: this.el.loginQuestionId.value,
+            answer: this.el.loginAnswer.value.trim(),
+            cookietime: this.el.loginCookietime.checked
+          }
+        });
+        if (!saveRes || saveRes.success === false) {
+          this.showError(
+            t(
+              'loginCredentialsSaveFailed',
+              '儲存登入資料失敗: $1',
+              saveRes?.error || t('unknownError', '未知錯誤')
+            )
+          );
+          return;
+        }
+        this.el.loginPassword.value = '';
+        this.el.loginAnswer.value = '';
+        this.renderLoginCredentialStatus(saveRes.status);
+      } else if (!currentStatus.configured) {
+        this.showError(t('loginCredentialsRequired', '請先輸入帳號與密碼並儲存登入資料'));
+        return;
+      }
       const res = await this.sendMessage({ action: 'autoLogin' });
       if (!res) {
         this.showError(t('loginFailed', '自動登入失敗: $1', t('unknownError', '未知錯誤')));

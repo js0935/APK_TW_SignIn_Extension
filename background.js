@@ -1953,6 +1953,10 @@ class APKTwBackground {
   async autoLogin() {
     const credentials = await this.getLoginCredentials();
     if (!credentials || !credentials.username || !credentials.password) {
+      await this.debugLog('login', '自動登入失敗: 尚未儲存帳號密碼', {
+        hasUsername: !!credentials?.username,
+        hasPassword: !!credentials?.password
+      });
       return {
         success: false,
         errorCode: 'login_credentials_missing',
@@ -1961,6 +1965,7 @@ class APKTwBackground {
     }
     const settings = await this.getSettings();
     if (!(await this.hasCookiesPermission()) || !(await this.hasSiteHostPermission(settings.siteBaseUrl))) {
+      await this.debugLog('login', '自動登入失敗: 缺少權限', {});
       return {
         success: false,
         errorCode: 'permission_required',

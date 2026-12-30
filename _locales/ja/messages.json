@@ -1283,5 +1283,8 @@
   },
   "loginQuestion7": {
     "message": "運転免許証の下4桁"
+  },
+  "loginCredentialsRequired": {
+    "message": "先にユーザー名とパスワードを入力してログイン情報を保存してください"
   }
 }

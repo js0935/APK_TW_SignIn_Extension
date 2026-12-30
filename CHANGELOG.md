@@ -3,6 +3,14 @@
 所有重要變更都記錄於此檔案。格式參考 [Keep a Changelog](https://keepachangelog.com/zh-TW/1.1.0/)，
 版本號遵循 [Semantic Versioning](https://semver.org/lang/zh-TW/)。
 
+## [2.2.4] - 2026-12-31
+
+### Fixed
+
+- 選項頁按「立即自動登入」時，若帳號與密碼欄位有輸入但尚未按「儲存登入資料」，會先自動儲存再執行自動登入；若未輸入且尚未儲存，會明確提示「請先輸入帳號與密碼並儲存登入資料」，不再無提示地停住。
+- `autoLogin` 缺少帳密或權限時會寫入 Debug 日誌（`category: "login"`），方便從診斷包判斷是否根本未進入填表流程。
+- 修正診斷包中沒有 `login` 日誌時無法分辨是「未儲存帳密」或「自動登入未執行」的問題。
+
 ## [2.2.3] - 2026-12-31
 
 ### Fixed
@@ -278,6 +286,7 @@
 - 修正「今日已簽到」早退時跳過每週積分領取的問題。
 - 所有背景請求加上逾時與重試。
 
+[2.2.4]: https://github.com/js0935/APK_TW_SignIn_Extension/compare/v2.2.3...v2.2.4
 [2.2.3]: https://github.com/js0935/APK_TW_SignIn_Extension/compare/v2.2.2...v2.2.3
 [2.2.2]: https://github.com/js0935/APK_TW_SignIn_Extension/compare/v2.2.1...v2.2.2
 [2.2.1]: https://github.com/js0935/APK_TW_SignIn_Extension/compare/v2.2.0...v2.2.1

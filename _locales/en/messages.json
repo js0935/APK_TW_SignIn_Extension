@@ -1283,5 +1283,8 @@
   },
   "loginQuestion7": {
     "message": "Last four digits of driver’s license"
+  },
+  "loginCredentialsRequired": {
+    "message": "Enter username and password first, then save login credentials"
   }
 }
