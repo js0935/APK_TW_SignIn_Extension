@@ -8,6 +8,7 @@
 ### Fixed
 
 - 修正 GitHub Actions CI／Release 在 Node.js 20 的 Unit tests 失敗：`node --test "tests/*.test.js"` 的 glob 寫法在 Node 20 不支援，改為在 `package.json` 明確列出所有測試檔；本機以 Node 20.20.2 驗證通過。此修正讓 Release workflow 能完成並建立 GitHub Release 與下載附件。
+- 修正 Linux CI E2E：改用 Playwright `channel: 'chromium'` 的 headless 模式載入擴充功能。
 
 ## [2.1.6] - 2026-12-30
 
