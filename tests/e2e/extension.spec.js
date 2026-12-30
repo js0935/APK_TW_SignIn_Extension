@@ -36,6 +36,11 @@ test('grants optional cookie permission, signs in, claims weekly task and export
     await options.locator('#preview-diagnostics-bundle').click();
     await expect(options.locator('#diagnostics-preview')).toContainText('apk-tw-diagnostics-bundle');
 
+    await options.locator('#login-username').fill('e2e-user');
+    await options.locator('#login-password').fill('e2e-pass');
+    await options.locator('#save-login-credentials').click();
+    await expect(options.locator('#login-credential-status')).toContainText('e2e-user');
+
     const [historyDownload] = await Promise.all([
       options.waitForEvent('download'),
       options.locator('#export-history-csv').click()

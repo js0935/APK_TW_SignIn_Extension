@@ -2,7 +2,7 @@
 
 ![Chrome Extension](https://img.shields.io/badge/Chrome-Extension-green)
 ![Manifest V3](https://img.shields.io/badge/Manifest-V3-blue)
-![Version](https://img.shields.io/badge/version-2.1.7-blue)
+![Version](https://img.shields.io/badge/version-2.2.0-blue)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 ![Downloads](https://img.shields.io/github/downloads/js0935/APK_TW_SignIn_Extension/total?label=downloads)
 ![Latest Release](https://img.shields.io/github/v/release/js0935/APK_TW_SignIn_Extension?label=latest%20release)
@@ -33,6 +33,7 @@ Chrome / Edge（Manifest V3）擴充功能，自動為 [APK.TW](https://apk.tw/)
 - **可選權限** — `cookies` 為可選權限：未授予時 popup 與選項頁會顯示提示與授權按鈕，授予後才讀取登入 cookie；未授予時簽到會回報 `cookie_permission_required`，不會誤判為未登入。
 - **其他 Discuz! 站點與站點設定檔** — 選項頁可新增／切換多個站點設定檔（預設 `https://apk.tw`），各自保留獨立簽到狀態、歷史與統計；自訂站點以逐站 optional host permission 授權，背景會自動註冊內容腳本、右鍵選單與 cookie 監聽。
 - **可設定的簽到外掛** — 可調整簽到按鈕選擇器（預設 `#my_amupper`）與外掛路徑（預設 `dsu_amupper:pper` 並支援 `{formhash}` 佔位符），並可自動偵測每週任務 ID。
+- **自動登入（實驗性）** — 依 REA 解析的 apk.tw 登入頁欄位，選項頁可儲存帳號、密碼、安全提問與答案（僅存本機，不進備份／診斷包），開啟可見登入分頁自動填表；Cloudflare Turnstile 人機驗證仍需手動完成。詳見 [docs/AUTO_LOGIN.md](docs/AUTO_LOGIN.md)。
 - **資料管理與備份** — 選項頁可檢視／搜尋／清除簽到日誌、刪除單筆歷史、清除每週歷史、管理多份自動備份（可設定保留份數、個別還原／刪除）、重設設定或清除所有本機資料。
 - **健康面板與通知測試** — 顯示 Cookie／站點權限、目前站點與版本，可發送測試通知、重新檢查權限、重新排程鬧鐘，並可預覽去識別化診斷包。
 - **熱力圖與進階排程** — 近 90 天簽到熱力圖、可選週末略過自動簽到（排程自動順延至週一）。
@@ -213,6 +214,7 @@ Chrome / Edge（Manifest V3）擴充功能，自動為 [APK.TW](https://apk.tw/)
 ├── docs/STORE_LISTING.md   # 上架資料與各瀏覽器評估
 ├── docs/FIREFOX_AMO.md     # Firefox AMO 上架資料
 ├── docs/REAL_SITE_FIXTURES.md # 實站 fixtures 收集與去識別化說明
+├── docs/AUTO_LOGIN.md      # REA 解析與自動登入實作說明
 ├── .github/                # CI、Release workflow、Issue/PR 模板
 ├── CHANGELOG.md
 ├── CONTRIBUTING.md

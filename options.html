@@ -877,6 +877,74 @@
         </div>
       </section>
 
+      <section class="card" aria-labelledby="login-heading">
+        <h2 id="login-heading" data-i18n="sectionAutoLogin">自動登入</h2>
+        <p class="hint" data-i18n="autoLoginHint">
+          使用 REA 解析 apk.tw 登入頁的欄位（帳號、密碼、安全提問、Cloudflare
+          Turnstile）。帳密只儲存在本機，不包含在備份或診斷包；Cloudflare 人機驗證仍需在開啟的登入分頁完成。
+        </p>
+        <div class="grid-2">
+          <div class="field">
+            <label class="field-label" for="login-username" data-i18n="labelLoginUsername">帳號</label>
+            <input type="text" id="login-username" autocomplete="username" />
+          </div>
+          <div class="field">
+            <label class="field-label" for="login-password" data-i18n="labelLoginPassword">密碼</label>
+            <input type="password" id="login-password" autocomplete="current-password" />
+          </div>
+          <div class="field">
+            <label class="field-label" for="login-question-id" data-i18n="labelLoginQuestion">安全提問</label>
+            <select id="login-question-id">
+              <option value="0" data-i18n="loginQuestion0">安全提問（未設定請忽略）</option>
+              <option value="1" data-i18n="loginQuestion1">母親的名字</option>
+              <option value="2" data-i18n="loginQuestion2">爺爺的名字</option>
+              <option value="3" data-i18n="loginQuestion3">父親出生的城市</option>
+              <option value="4" data-i18n="loginQuestion4">您其中一位老師的名字</option>
+              <option value="5" data-i18n="loginQuestion5">您個人計算機的型號</option>
+              <option value="6" data-i18n="loginQuestion6">您最喜歡的餐館名稱</option>
+              <option value="7" data-i18n="loginQuestion7">駕駛執照最後四位數字</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="field-label" for="login-answer" data-i18n="labelLoginAnswer">安全提問答案</label>
+            <input type="text" id="login-answer" autocomplete="off" />
+          </div>
+          <div class="field">
+            <label class="field-label" for="login-cookietime" data-i18n="labelLoginCookietime"
+              >自動登錄（記住登入）</label
+            >
+            <label class="toggle">
+              <input type="checkbox" id="login-cookietime" aria-label="自動登錄" checked />
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+        </div>
+        <div class="buttons">
+          <button
+            id="save-login-credentials"
+            class="btn btn-secondary"
+            type="button"
+            data-i18n="btnSaveLogin"
+          >
+            儲存登入資料
+          </button>
+          <button id="auto-login" class="btn btn-primary" type="button" data-i18n="btnAutoLogin">
+            立即自動登入
+          </button>
+          <button
+            id="clear-login-credentials"
+            class="btn btn-secondary"
+            type="button"
+            data-i18n="btnClearLogin"
+          >
+            清除登入資料
+          </button>
+        </div>
+        <div id="login-credential-status" class="backup-info" data-i18n="loginCredentialsNone">
+          尚未設定登入資料
+        </div>
+      </section>
+
       <section class="card" aria-labelledby="settings-heading">
         <h2 id="settings-heading" data-i18n="sectionSettings">一般設定</h2>
         <p class="hint" data-i18n="siteBaseUrlHint">

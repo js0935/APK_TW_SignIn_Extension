@@ -1446,6 +1446,45 @@ test('debug log retention hours removes old debug entries', async () => {
   assert.ok(!logs.some((entry) => entry.message === 'old entry'));
 });
 
+test('login credentials are stored locally, reported without secrets, and can be cleared', async () => {
+  const stub = createChromeStub({
+    cookies: [AUTH_COOKIE],
+    sync: { notifications: false, weeklyTaskEnabled: false }
+  });
+  await loadBackground(stub);
+  const missing = await sendMessage(stub, { action: 'autoLogin' });
+  assert.equal(missing.success, false);
+  assert.equal(missing.errorCode, 'login_credentials_missing');
+
+  const saved = await sendMessage(stub, {
+    action: 'saveLoginCredentials',
+    credentials: {
+      username: 'alice',
+      password: 'secret-password',
+      questionId: '3',
+      answer: 'Taipei',
+      cookietime: true
+    }
+  });
+  assert.equal(saved.success, true);
+  assert.equal(saved.status.configured, true);
+  assert.equal(saved.status.username, 'alice');
+  assert.equal(saved.status.hasPassword, true);
+  assert.equal(saved.status.hasAnswer, true);
+  assert.equal(JSON.stringify(saved).includes('secret-password'), false);
+  assert.equal(JSON.stringify(saved).includes('Taipei'), false);
+  assert.equal(stub.localStore.apk_tw_login_credentials.password, 'secret-password');
+
+  const status = await sendMessage(stub, { action: 'getLoginCredentialStatus' });
+  assert.equal(status.configured, true);
+  assert.equal(status.questionId, '3');
+
+  const cleared = await sendMessage(stub, { action: 'clearLoginCredentials' });
+  assert.equal(cleared.success, true);
+  assert.equal(cleared.status.configured, false);
+  assert.equal(stub.localStore.apk_tw_login_credentials, undefined);
+});
+
 test('test notification and alarm rescheduling actions work', async () => {
   const stub = createChromeStub({
     cookies: [AUTH_COOKIE],

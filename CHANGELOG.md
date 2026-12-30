@@ -3,6 +3,24 @@
 所有重要變更都記錄於此檔案。格式參考 [Keep a Changelog](https://keepachangelog.com/zh-TW/1.1.0/)，
 版本號遵循 [Semantic Versioning](https://semver.org/lang/zh-TW/)。
 
+## [2.2.0] - 2026-12-31
+
+### Added
+
+- 自動登入（依 REA 解析 apk.tw 登入頁）：選項頁新增帳號／密碼／安全提問／答案／自動登錄設定，新增 actions `saveLoginCredentials`、`getLoginCredentialStatus`、`clearLoginCredentials`、`autoLogin`。
+- 自動登入流程會開啟可見登入分頁，填入 `username`、`password`、`questionid`、`answer`、`cookietime`，偵測 `cf-turnstile-response` 後送出 `loginsubmit`；若 Cloudflare Turnstile 尚未完成，回傳 `needsManualAction` 並保留分頁讓使用者完成驗證。
+- 帳密僅存於 `chrome.storage.local` 的 `apk_tw_login_credentials`，不同步、不匯出備份、不進診斷包；清除所有本機資料會一併清除，並提供獨立「清除登入資料」按鈕。
+- 新增 `docs/AUTO_LOGIN.md`：記錄 REA 擷取結果（登入頁表單、欄位、Cloudflare Turnstile 限制）與自動登入實作說明。
+- 四語系新增自動登入相關文案。
+
+### Changed
+
+- 版本升為 `2.2.0`；README、STORE_LISTING、FIREFOX_AMO 同步更新版本與功能說明。
+
+### Blocked / Limitations
+
+- Cloudflare Turnstile 人機驗證仍需在可見分頁手動完成（或由非 headless 瀏覽器通過），擴充功能不繞過人機驗證。
+
 ## [2.1.7] - 2026-12-31
 
 ### Fixed
@@ -235,6 +253,7 @@
 - 修正「今日已簽到」早退時跳過每週積分領取的問題。
 - 所有背景請求加上逾時與重試。
 
+[2.2.0]: https://github.com/js0935/APK_TW_SignIn_Extension/compare/v2.1.7...v2.2.0
 [2.1.7]: https://github.com/js0935/APK_TW_SignIn_Extension/compare/v2.1.6...v2.1.7
 [2.1.6]: https://github.com/js0935/APK_TW_SignIn_Extension/compare/v2.1.5...v2.1.6
 [2.1.5]: https://github.com/js0935/APK_TW_SignIn_Extension/compare/v2.1.4...v2.1.5

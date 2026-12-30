@@ -1171,5 +1171,117 @@
         "content": "$1"
       }
     }
+  },
+  "sectionAutoLogin": {
+    "message": "自動ログイン"
+  },
+  "autoLoginHint": {
+    "message": "REA で解析した apk.tw ログインページのフィールド（ユーザー名、パスワード、秘密の質問、Cloudflare Turnstile）を使用します。認証情報はローカルのみに保存され、バックアップや診断パッケージには含まれません。Cloudflare の認証は開いたログインタブで完了する必要があります。"
+  },
+  "labelLoginUsername": {
+    "message": "ユーザー名"
+  },
+  "labelLoginPassword": {
+    "message": "パスワード"
+  },
+  "labelLoginQuestion": {
+    "message": "秘密の質問"
+  },
+  "labelLoginAnswer": {
+    "message": "秘密の質問の答え"
+  },
+  "labelLoginCookietime": {
+    "message": "ログインを記憶"
+  },
+  "btnSaveLogin": {
+    "message": "ログイン情報を保存"
+  },
+  "btnAutoLogin": {
+    "message": "今すぐ自動ログイン"
+  },
+  "btnClearLogin": {
+    "message": "ログイン情報を削除"
+  },
+  "loginCredentialsNone": {
+    "message": "ログイン情報は未設定です"
+  },
+  "loginCredentialsConfigured": {
+    "message": "設定済みアカウント：$USERNAME$（パスワード保存済み）",
+    "placeholders": {
+      "username": {
+        "content": "$1"
+      }
+    }
+  },
+  "loginCredentialsSaved": {
+    "message": "ログイン情報を保存しました"
+  },
+  "loginCredentialsSaveFailed": {
+    "message": "ログイン情報の保存に失敗しました: $ERROR$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "loginCredentialsCleared": {
+    "message": "ログイン情報を削除しました"
+  },
+  "loginCredentialsClearFailed": {
+    "message": "ログイン情報の削除に失敗しました: $ERROR$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "loginCredentialsClearConfirm": {
+    "message": "保存されたログインユーザー名とパスワードを削除しますか？"
+  },
+  "loginSuccess": {
+    "message": "ログインしました"
+  },
+  "loginAlreadyLoggedIn": {
+    "message": "すでにログインしています"
+  },
+  "loginNeedsManualAction": {
+    "message": "ログインタブを開きました。Cloudflare 認証を完了して送信してください：$ERROR$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "loginFailed": {
+    "message": "自動ログインに失敗しました: $ERROR$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "loginQuestion0": {
+    "message": "秘密の質問（未設定なら無視）"
+  },
+  "loginQuestion1": {
+    "message": "母親の名前"
+  },
+  "loginQuestion2": {
+    "message": "祖父の名前"
+  },
+  "loginQuestion3": {
+    "message": "父親の生まれた都市"
+  },
+  "loginQuestion4": {
+    "message": "先生の名前"
+  },
+  "loginQuestion5": {
+    "message": "お使いのパソコンの型番"
+  },
+  "loginQuestion6": {
+    "message": "好きなレストランの名前"
+  },
+  "loginQuestion7": {
+    "message": "運転免許証の下4桁"
   }
 }

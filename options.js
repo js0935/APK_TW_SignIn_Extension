@@ -115,6 +115,15 @@ const EXTRA_IDS = [
   'switch-site-profile',
   'add-site-profile',
   'delete-site-profile',
+  'login-username',
+  'login-password',
+  'login-question-id',
+  'login-answer',
+  'login-cookietime',
+  'save-login-credentials',
+  'auto-login',
+  'clear-login-credentials',
+  'login-credential-status',
   'permission-banner',
   'permission-message',
   'grant-cookies',
@@ -293,6 +302,9 @@ class APKTwOptions {
     this.el.switchSiteProfile.addEventListener('click', () => this.switchSiteProfile());
     this.el.addSiteProfile.addEventListener('click', () => this.addSiteProfile());
     this.el.deleteSiteProfile.addEventListener('click', () => this.deleteSiteProfile());
+    this.el.saveLoginCredentials.addEventListener('click', () => this.saveLoginCredentials());
+    this.el.autoLogin.addEventListener('click', () => this.autoLogin());
+    this.el.clearLoginCredentials.addEventListener('click', () => this.clearLoginCredentials());
     this.el.grantCookies.addEventListener('click', () => this.requestCookiePermission());
     this.el.grantSite.addEventListener('click', () => this.requestSitePermission());
     this.el.testNotification.addEventListener('click', () => this.testNotification());
@@ -365,17 +377,27 @@ class APKTwOptions {
 
   async loadInitialData() {
     try {
-      const [settings, history, weeklyHistory, logs, cached, backupInfo, debugLogs, profileState] =
-        await Promise.all([
-          this.getSettings(),
-          this.sendMessage({ action: 'getHistory' }),
-          this.sendMessage({ action: 'getWeeklyHistory' }),
-          this.sendMessage({ action: 'getLogs' }),
-          this.sendMessage({ action: 'getCachedStatus' }),
-          this.sendMessage({ action: 'getBackupInfo' }),
-          this.sendMessage({ action: 'getDebugLogs' }),
-          this.sendMessage({ action: 'getSiteProfiles' })
-        ]);
+      const [
+        settings,
+        history,
+        weeklyHistory,
+        logs,
+        cached,
+        backupInfo,
+        debugLogs,
+        profileState,
+        loginStatus
+      ] = await Promise.all([
+        this.getSettings(),
+        this.sendMessage({ action: 'getHistory' }),
+        this.sendMessage({ action: 'getWeeklyHistory' }),
+        this.sendMessage({ action: 'getLogs' }),
+        this.sendMessage({ action: 'getCachedStatus' }),
+        this.sendMessage({ action: 'getBackupInfo' }),
+        this.sendMessage({ action: 'getDebugLogs' }),
+        this.sendMessage({ action: 'getSiteProfiles' }),
+        this.sendMessage({ action: 'getLoginCredentialStatus' })
+      ]);
       this.history = Array.isArray(history) ? history : [];
       this.weeklyHistory = Array.isArray(weeklyHistory) ? weeklyHistory : [];
       this.logs = Array.isArray(logs) ? logs : [];
@@ -386,6 +408,7 @@ class APKTwOptions {
       this.debugLogs = Array.isArray(debugLogs) ? debugLogs : [];
       this.renderDebugLogs(this.debugLogs);
       this.renderSiteProfiles();
+      this.renderLoginCredentialStatus(loginStatus);
       this.renderHistory();
       this.renderHistoryList();
       this.renderWeeklyStats();
@@ -398,17 +421,27 @@ class APKTwOptions {
 
   async refreshLive() {
     try {
-      const [settings, history, weeklyHistory, logs, cached, backupInfo, debugLogs, profileState] =
-        await Promise.all([
-          this.getSettings(),
-          this.sendMessage({ action: 'getHistory' }),
-          this.sendMessage({ action: 'getWeeklyHistory' }),
-          this.sendMessage({ action: 'getLogs' }),
-          this.sendMessage({ action: 'getCachedStatus' }),
-          this.sendMessage({ action: 'getBackupInfo' }),
-          this.sendMessage({ action: 'getDebugLogs' }),
-          this.sendMessage({ action: 'getSiteProfiles' })
-        ]);
+      const [
+        settings,
+        history,
+        weeklyHistory,
+        logs,
+        cached,
+        backupInfo,
+        debugLogs,
+        profileState,
+        loginStatus
+      ] = await Promise.all([
+        this.getSettings(),
+        this.sendMessage({ action: 'getHistory' }),
+        this.sendMessage({ action: 'getWeeklyHistory' }),
+        this.sendMessage({ action: 'getLogs' }),
+        this.sendMessage({ action: 'getCachedStatus' }),
+        this.sendMessage({ action: 'getBackupInfo' }),
+        this.sendMessage({ action: 'getDebugLogs' }),
+        this.sendMessage({ action: 'getSiteProfiles' }),
+        this.sendMessage({ action: 'getLoginCredentialStatus' })
+      ]);
       this.updateSettingsUI(settings);
       if (Array.isArray(history)) this.history = history;
       if (Array.isArray(weeklyHistory)) this.weeklyHistory = weeklyHistory;
@@ -419,6 +452,7 @@ class APKTwOptions {
       this.updateBackupInfoUI(backupInfo);
       this.renderDebugLogs(this.debugLogs);
       this.renderSiteProfiles();
+      this.renderLoginCredentialStatus(loginStatus);
       this.renderHistory();
       this.renderHistoryList();
       this.renderWeeklyStats();
@@ -1209,6 +1243,104 @@ class APKTwOptions {
       this.showSuccess(t('profileDeleted', '已刪除站點設定檔'));
     } catch (error) {
       this.showError(t('profileDeleteFailed', '刪除站點設定檔失敗: $1', error.message));
+    }
+  }
+
+  renderLoginCredentialStatus(status) {
+    if (!status || status.error) return;
+    this._loginStatus = status;
+    if (this.el.loginUsername && !this.el.loginUsername.value) {
+      this.el.loginUsername.value = status.username || '';
+    }
+    if (this.el.loginQuestionId) {
+      this.el.loginQuestionId.value = String(status.questionId || '0');
+    }
+    if (this.el.loginCookietime) {
+      this.el.loginCookietime.checked = status.cookietime !== false;
+    }
+    if (this.el.loginCredentialStatus) {
+      this.el.loginCredentialStatus.textContent = status.configured
+        ? t('loginCredentialsConfigured', '已設定帳號：$1（密碼已儲存）', status.username || '')
+        : t('loginCredentialsNone', '尚未設定登入資料');
+    }
+  }
+
+  async saveLoginCredentials() {
+    const credentials = {
+      username: this.el.loginUsername.value.trim(),
+      password: this.el.loginPassword.value,
+      questionId: this.el.loginQuestionId.value,
+      answer: this.el.loginAnswer.value.trim(),
+      cookietime: this.el.loginCookietime.checked
+    };
+    try {
+      const res = await this.sendMessage({ action: 'saveLoginCredentials', credentials });
+      if (!res || res.success === false) {
+        this.showError(
+          t('loginCredentialsSaveFailed', '儲存登入資料失敗: $1', res?.error || t('unknownError', '未知錯誤'))
+        );
+        return;
+      }
+      this.el.loginPassword.value = '';
+      this.el.loginAnswer.value = '';
+      this.renderLoginCredentialStatus(res.status);
+      this.showSuccess(t('loginCredentialsSaved', '登入資料已儲存'));
+    } catch (error) {
+      this.showError(t('loginCredentialsSaveFailed', '儲存登入資料失敗: $1', error.message));
+    }
+  }
+
+  async clearLoginCredentials() {
+    if (!window.confirm(t('loginCredentialsClearConfirm', '確定要清除已儲存的登入帳號與密碼嗎？'))) {
+      return;
+    }
+    try {
+      const res = await this.sendMessage({ action: 'clearLoginCredentials' });
+      if (!res || res.success === false) {
+        this.showError(
+          t(
+            'loginCredentialsClearFailed',
+            '清除登入資料失敗: $1',
+            res?.error || t('unknownError', '未知錯誤')
+          )
+        );
+        return;
+      }
+      this.el.loginUsername.value = '';
+      this.el.loginPassword.value = '';
+      this.el.loginAnswer.value = '';
+      this.el.loginQuestionId.value = '0';
+      this.el.loginCookietime.checked = true;
+      this.renderLoginCredentialStatus(res.status);
+      this.showSuccess(t('loginCredentialsCleared', '登入資料已清除'));
+    } catch (error) {
+      this.showError(t('loginCredentialsClearFailed', '清除登入資料失敗: $1', error.message));
+    }
+  }
+
+  async autoLogin() {
+    try {
+      const res = await this.sendMessage({ action: 'autoLogin' });
+      if (!res) {
+        this.showError(t('loginFailed', '自動登入失敗: $1', t('unknownError', '未知錯誤')));
+        return;
+      }
+      if (res.success) {
+        this.showSuccess(
+          res.alreadyLoggedIn ? t('loginAlreadyLoggedIn', '目前已是登入狀態') : t('loginSuccess', '登入成功')
+        );
+        await this.loadInitialData();
+        return;
+      }
+      if (res.needsManualAction) {
+        this.showError(
+          t('loginNeedsManualAction', '已開啟登入分頁，請完成 Cloudflare 人機驗證後送出：$1', res.error || '')
+        );
+        return;
+      }
+      this.showError(t('loginFailed', '自動登入失敗: $1', res.error || t('unknownError', '未知錯誤')));
+    } catch (error) {
+      this.showError(t('loginFailed', '自動登入失敗: $1', error.message));
     }
   }
 

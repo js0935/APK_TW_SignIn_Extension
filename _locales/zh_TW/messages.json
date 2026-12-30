@@ -1171,5 +1171,117 @@
         "content": "$1"
       }
     }
+  },
+  "sectionAutoLogin": {
+    "message": "自動登入"
+  },
+  "autoLoginHint": {
+    "message": "使用 REA 解析 apk.tw 登入頁的欄位（帳號、密碼、安全提問、Cloudflare Turnstile）。帳密只儲存在本機，不包含在備份或診斷包；Cloudflare 人機驗證仍需在開啟的登入分頁完成。"
+  },
+  "labelLoginUsername": {
+    "message": "帳號"
+  },
+  "labelLoginPassword": {
+    "message": "密碼"
+  },
+  "labelLoginQuestion": {
+    "message": "安全提問"
+  },
+  "labelLoginAnswer": {
+    "message": "安全提問答案"
+  },
+  "labelLoginCookietime": {
+    "message": "自動登錄（記住登入）"
+  },
+  "btnSaveLogin": {
+    "message": "儲存登入資料"
+  },
+  "btnAutoLogin": {
+    "message": "立即自動登入"
+  },
+  "btnClearLogin": {
+    "message": "清除登入資料"
+  },
+  "loginCredentialsNone": {
+    "message": "尚未設定登入資料"
+  },
+  "loginCredentialsConfigured": {
+    "message": "已設定帳號：$USERNAME$（密碼已儲存）",
+    "placeholders": {
+      "username": {
+        "content": "$1"
+      }
+    }
+  },
+  "loginCredentialsSaved": {
+    "message": "登入資料已儲存"
+  },
+  "loginCredentialsSaveFailed": {
+    "message": "儲存登入資料失敗: $ERROR$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "loginCredentialsCleared": {
+    "message": "登入資料已清除"
+  },
+  "loginCredentialsClearFailed": {
+    "message": "清除登入資料失敗: $ERROR$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "loginCredentialsClearConfirm": {
+    "message": "確定要清除已儲存的登入帳號與密碼嗎？"
+  },
+  "loginSuccess": {
+    "message": "登入成功"
+  },
+  "loginAlreadyLoggedIn": {
+    "message": "目前已是登入狀態"
+  },
+  "loginNeedsManualAction": {
+    "message": "已開啟登入分頁，請完成 Cloudflare 人機驗證後送出：$ERROR$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "loginFailed": {
+    "message": "自動登入失敗: $ERROR$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "loginQuestion0": {
+    "message": "安全提問（未設定請忽略）"
+  },
+  "loginQuestion1": {
+    "message": "母親的名字"
+  },
+  "loginQuestion2": {
+    "message": "爺爺的名字"
+  },
+  "loginQuestion3": {
+    "message": "父親出生的城市"
+  },
+  "loginQuestion4": {
+    "message": "您其中一位老師的名字"
+  },
+  "loginQuestion5": {
+    "message": "您個人計算機的型號"
+  },
+  "loginQuestion6": {
+    "message": "您最喜歡的餐館名稱"
+  },
+  "loginQuestion7": {
+    "message": "駕駛執照最後四位數字"
   }
 }

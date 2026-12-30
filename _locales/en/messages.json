@@ -1171,5 +1171,117 @@
         "content": "$1"
       }
     }
+  },
+  "sectionAutoLogin": {
+    "message": "Auto login"
+  },
+  "autoLoginHint": {
+    "message": "Uses the apk.tw login fields parsed by REA (username, password, security question, Cloudflare Turnstile). Credentials are stored locally only and excluded from backups/diagnostics; Cloudflare verification must still be completed in the opened login tab."
+  },
+  "labelLoginUsername": {
+    "message": "Username"
+  },
+  "labelLoginPassword": {
+    "message": "Password"
+  },
+  "labelLoginQuestion": {
+    "message": "Security question"
+  },
+  "labelLoginAnswer": {
+    "message": "Security answer"
+  },
+  "labelLoginCookietime": {
+    "message": "Remember login"
+  },
+  "btnSaveLogin": {
+    "message": "Save credentials"
+  },
+  "btnAutoLogin": {
+    "message": "Auto login now"
+  },
+  "btnClearLogin": {
+    "message": "Clear credentials"
+  },
+  "loginCredentialsNone": {
+    "message": "No login credentials saved"
+  },
+  "loginCredentialsConfigured": {
+    "message": "Configured account: $USERNAME$ (password saved)",
+    "placeholders": {
+      "username": {
+        "content": "$1"
+      }
+    }
+  },
+  "loginCredentialsSaved": {
+    "message": "Login credentials saved"
+  },
+  "loginCredentialsSaveFailed": {
+    "message": "Failed to save login credentials: $ERROR$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "loginCredentialsCleared": {
+    "message": "Login credentials cleared"
+  },
+  "loginCredentialsClearFailed": {
+    "message": "Failed to clear login credentials: $ERROR$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "loginCredentialsClearConfirm": {
+    "message": "Clear the saved login username and password?"
+  },
+  "loginSuccess": {
+    "message": "Logged in"
+  },
+  "loginAlreadyLoggedIn": {
+    "message": "Already logged in"
+  },
+  "loginNeedsManualAction": {
+    "message": "Login tab opened; complete Cloudflare verification and submit: $ERROR$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "loginFailed": {
+    "message": "Auto login failed: $ERROR$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "loginQuestion0": {
+    "message": "Security question (ignore if unset)"
+  },
+  "loginQuestion1": {
+    "message": "Mother’s name"
+  },
+  "loginQuestion2": {
+    "message": "Grandfather’s name"
+  },
+  "loginQuestion3": {
+    "message": "City where father was born"
+  },
+  "loginQuestion4": {
+    "message": "Name of one of your teachers"
+  },
+  "loginQuestion5": {
+    "message": "Model of your personal computer"
+  },
+  "loginQuestion6": {
+    "message": "Name of your favorite restaurant"
+  },
+  "loginQuestion7": {
+    "message": "Last four digits of driver’s license"
   }
 }

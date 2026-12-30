@@ -92,6 +92,7 @@ const STORAGE_KEYS = {
   AUTO_BACKUP: 'apk_tw_auto_backup',
   AUTO_BACKUPS: 'apk_tw_auto_backups',
   SITE_DATA: 'apk_tw_site_data',
+  LOGIN_CREDENTIALS: 'apk_tw_login_credentials',
   DEBUG_LOGS: 'apk_tw_debug_logs'
 };
 
@@ -1885,6 +1886,212 @@ class APKTwBackground {
     return this.openTab(buildSiteUrl(settings.siteBaseUrl, LOGIN_PATH));
   }
 
+  async getLoginCredentials() {
+    try {
+      const data = await ext.storage.local.get(STORAGE_KEYS.LOGIN_CREDENTIALS);
+      const record = data[STORAGE_KEYS.LOGIN_CREDENTIALS];
+      return record && typeof record === 'object' ? record : null;
+    } catch {
+      return null;
+    }
+  }
+
+  async getLoginCredentialStatus() {
+    const record = await this.getLoginCredentials();
+    return {
+      configured: !!(record && record.username && record.password),
+      username: record?.username || '',
+      hasPassword: !!(record && record.password),
+      questionId: String(record?.questionId || '0'),
+      hasAnswer: !!(record && record.answer),
+      cookietime: record?.cookietime !== false
+    };
+  }
+
+  async saveLoginCredentials(input) {
+    try {
+      const existing = await this.getLoginCredentials();
+      const username = String(input?.username ?? existing?.username ?? '').trim();
+      const password = String(input?.password ?? '') || existing?.password || '';
+      const questionIdRaw = String(input?.questionId ?? existing?.questionId ?? '0');
+      const questionId = /^[0-7]$/.test(questionIdRaw) ? questionIdRaw : '0';
+      const answer =
+        String(input?.answer ?? '').trim() ||
+        (questionId !== '0' && String(existing?.questionId || '0') === questionId
+          ? existing?.answer || ''
+          : '');
+      if (!username || !password) {
+        return { success: false, error: '請輸入帳號與密碼' };
+      }
+      if (questionId !== '0' && !answer) {
+        return { success: false, error: '已選擇安全提問，請輸入答案' };
+      }
+      const record = {
+        username,
+        password,
+        questionId,
+        answer,
+        cookietime: input?.cookietime !== false,
+        updatedAt: Date.now()
+      };
+      await ext.storage.local.set({ [STORAGE_KEYS.LOGIN_CREDENTIALS]: record });
+      return { success: true, status: await this.getLoginCredentialStatus() };
+    } catch (error) {
+      return { success: false, error: error.message };
+    }
+  }
+
+  async clearLoginCredentials() {
+    try {
+      await ext.storage.local.remove(STORAGE_KEYS.LOGIN_CREDENTIALS);
+      return { success: true, status: await this.getLoginCredentialStatus() };
+    } catch (error) {
+      return { success: false, error: error.message };
+    }
+  }
+
+  async autoLogin() {
+    const credentials = await this.getLoginCredentials();
+    if (!credentials || !credentials.username || !credentials.password) {
+      return {
+        success: false,
+        errorCode: 'login_credentials_missing',
+        error: '尚未設定登入帳號與密碼'
+      };
+    }
+    const settings = await this.getSettings();
+    if (!(await this.hasCookiesPermission()) || !(await this.hasSiteHostPermission(settings.siteBaseUrl))) {
+      return {
+        success: false,
+        errorCode: 'permission_required',
+        error: '需要授予 Cookie 與站點權限才能自動登入'
+      };
+    }
+    if (await this.checkLoginStatus(settings)) {
+      return { success: true, alreadyLoggedIn: true, message: '已登入' };
+    }
+    let tab;
+    let submitted = false;
+    let sawTurnstile = false;
+    try {
+      tab = await ext.tabs.create({
+        url: buildSiteUrl(settings.siteBaseUrl, LOGIN_PATH),
+        active: true
+      });
+      const tabId = tab.id;
+      for (let i = 0; i < 30; i++) {
+        await sleep(1000);
+        if (await this.checkLoginStatus(settings)) {
+          await this.debugLog('login', '自動登入成功', { tabId });
+          return { success: true, tabId, message: '登入成功' };
+        }
+        let state = null;
+        try {
+          const results = await ext.scripting.executeScript({
+            target: { tabId },
+            func: (cred) => {
+              const form = document.querySelector('form[name="login"], form[id^="loginform_"]');
+              if (!form) {
+                return {
+                  formFound: false,
+                  url: globalThis.location.href,
+                  alreadyLoggedIn: /\/forum\.php$/i.test(globalThis.location.pathname)
+                };
+              }
+              const setVal = (el, value) => {
+                if (!el) return;
+                const proto =
+                  el instanceof globalThis.HTMLTextAreaElement
+                    ? globalThis.HTMLTextAreaElement.prototype
+                    : globalThis.HTMLInputElement.prototype;
+                const setter = Object.getOwnPropertyDescriptor(proto, 'value')?.set;
+                if (setter) setter.call(el, value);
+                else el.value = value;
+                el.dispatchEvent(new globalThis.Event('input', { bubbles: true }));
+                el.dispatchEvent(new globalThis.Event('change', { bubbles: true }));
+              };
+              const userInput = form.querySelector('input[name="username"]');
+              const passInput = form.querySelector('input[name="password"]');
+              if (userInput && !userInput.value) setVal(userInput, cred.username);
+              if (passInput && !passInput.value) setVal(passInput, cred.password);
+              const question = form.querySelector('select[name="questionid"]');
+              if (question) {
+                question.value = String(cred.questionId || '0');
+                question.dispatchEvent(new globalThis.Event('change', { bubbles: true }));
+              }
+              const answerInput = form.querySelector('input[name="answer"]');
+              if (answerInput && cred.questionId !== '0' && cred.answer) {
+                setVal(answerInput, cred.answer);
+              }
+              const cookieCheckbox = form.querySelector('input[name="cookietime"]');
+              if (cookieCheckbox && cred.cookietime) cookieCheckbox.checked = true;
+              const turnstileInput = form.querySelector('input[name="cf-turnstile-response"]');
+              const turnstileWidget = form.querySelector(
+                '.cf-turnstile_box, iframe[src*="challenges.cloudflare.com"]'
+              );
+              const hasTurnstile = !!(turnstileInput || turnstileWidget);
+              const tokenReady = !hasTurnstile || !!(turnstileInput && turnstileInput.value);
+              return {
+                formFound: true,
+                hasTurnstile,
+                tokenReady,
+                url: globalThis.location.href
+              };
+            },
+            args: [credentials]
+          });
+          state = results[0]?.result || null;
+        } catch {
+          continue;
+        }
+        if (!state || !state.formFound) continue;
+        if (state.hasTurnstile) sawTurnstile = true;
+        if (state.tokenReady && !submitted) {
+          try {
+            const submitResults = await ext.scripting.executeScript({
+              target: { tabId },
+              func: () => {
+                const form = document.querySelector('form[name="login"], form[id^="loginform_"]');
+                if (!form) return false;
+                const btn = form.querySelector(
+                  'button[name="loginsubmit"], button[type="submit"], input[type="submit"]'
+                );
+                if (btn) btn.click();
+                else if (form.requestSubmit) form.requestSubmit();
+                return true;
+              }
+            });
+            submitted = !!submitResults[0]?.result;
+          } catch {
+            /* ignore submit errors and keep waiting */
+          }
+        }
+        if (submitted) {
+          for (let j = 0; j < 8; j++) {
+            await sleep(1000);
+            if (await this.checkLoginStatus(settings)) {
+              await this.debugLog('login', '自動登入成功', { tabId });
+              return { success: true, tabId, message: '登入成功' };
+            }
+          }
+          break;
+        }
+      }
+      return {
+        success: false,
+        needsManualAction: true,
+        tabId,
+        errorCode: sawTurnstile ? 'turnstile_required' : 'login_incomplete',
+        error: sawTurnstile
+          ? '需要完成 Cloudflare 人機驗證後送出登入表單'
+          : '登入未完成，請確認帳號密碼或驗證碼'
+      };
+    } catch (error) {
+      await this.debugLog('login', '自動登入失敗', { error: error.message });
+      return { success: false, error: error.message };
+    }
+  }
+
   async performAutoSignIn(trigger = 'auto') {
     const owner = `${trigger}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     if (!(await this.acquireLock(owner))) {
@@ -2756,6 +2963,7 @@ class APKTwBackground {
         STORAGE_KEYS.AUTO_BACKUP,
         STORAGE_KEYS.AUTO_BACKUPS,
         STORAGE_KEYS.SITE_DATA,
+        STORAGE_KEYS.LOGIN_CREDENTIALS,
         STORAGE_KEYS.DEBUG_LOGS
       ]);
       await this.setupAlarms();
@@ -2816,6 +3024,10 @@ class APKTwBackground {
       exportData: () => this.exportData(),
       importData: () => this.importData(message.data, { mode: message.mode }),
       getPermissionStatus: () => this.getPermissionStatus(),
+      getLoginCredentialStatus: () => this.getLoginCredentialStatus(),
+      saveLoginCredentials: () => this.saveLoginCredentials(message.credentials),
+      clearLoginCredentials: () => this.clearLoginCredentials(),
+      autoLogin: () => this.autoLogin(),
       refreshPermissions: async () => {
         await this.handlePermissionsChanged();
         return { success: true, permissions: await this.getPermissionStatus() };
