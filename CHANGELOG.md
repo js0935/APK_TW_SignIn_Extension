@@ -3,6 +3,12 @@
 所有重要變更都記錄於此檔案。格式參考 [Keep a Changelog](https://keepachangelog.com/zh-TW/1.1.0/)，
 版本號遵循 [Semantic Versioning](https://semver.org/lang/zh-TW/)。
 
+## [2.1.7] - 2026-12-31
+
+### Fixed
+
+- 修正 GitHub Actions CI／Release 在 Node.js 20 的 Unit tests 失敗：`node --test "tests/*.test.js"` 的 glob 寫法在 Node 20 不支援，改為在 `package.json` 明確列出所有測試檔；本機以 Node 20.20.2 驗證通過。此修正讓 Release workflow 能完成並建立 GitHub Release 與下載附件。
+
 ## [2.1.6] - 2026-12-30
 
 ### Fixed
@@ -228,6 +234,7 @@
 - 修正「今日已簽到」早退時跳過每週積分領取的問題。
 - 所有背景請求加上逾時與重試。
 
+[2.1.7]: https://github.com/js0935/APK_TW_SignIn_Extension/compare/v2.1.6...v2.1.7
 [2.1.6]: https://github.com/js0935/APK_TW_SignIn_Extension/compare/v2.1.5...v2.1.6
 [2.1.5]: https://github.com/js0935/APK_TW_SignIn_Extension/compare/v2.1.4...v2.1.5
 [2.1.4]: https://github.com/js0935/APK_TW_SignIn_Extension/compare/v2.1.3...v2.1.4

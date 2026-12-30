@@ -1,6 +1,6 @@
 {
   "name": "apk-tw-signin-extension",
-  "version": "2.1.6",
+  "version": "2.1.7",
   "private": true,
   "description": "APK.TW 自動簽到 Chrome 擴充功能",
   "type": "module",
@@ -10,7 +10,7 @@
     "url": "https://github.com/js0935/APK_TW_SignIn_Extension.git"
   },
   "scripts": {
-    "test": "node --test \"tests/*.test.js\"",
+    "test": "node --test tests/background.test.js tests/diagnostics.test.js tests/firefox-manifest.test.js tests/fixture-sanitizer.test.js tests/fixtures.test.js tests/locales.test.js tests/parser.test.js tests/report.test.js tests/schedule.test.js tests/schema.test.js tests/site.test.js tests/stats.test.js tests/time.test.js",
     "test:e2e": "playwright test",
     "lint": "eslint .",
     "format": "prettier --write .",
