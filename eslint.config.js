@@ -20,7 +20,7 @@ export default [
   },
   js.configs.recommended,
   {
-    files: ['background.js', 'lib/**/*.js', 'popup.js', 'options.js', 'zero-csp.js'],
+    files: ['background.js', 'lib/**/*.js', 'popup.js', 'options.js', 'zero-csp.js', 'login-autofill.js'],
     languageOptions: {
       ecmaVersion: 2022,
       sourceType: 'module',
@@ -38,7 +38,7 @@ export default [
     }
   },
   {
-    files: ['popup.js', 'zero-csp.js'],
+    files: ['popup.js', 'zero-csp.js', 'login-autofill.js'],
     languageOptions: {
       sourceType: 'script'
     }

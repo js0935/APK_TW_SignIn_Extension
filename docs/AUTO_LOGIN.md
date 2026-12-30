@@ -30,12 +30,17 @@
 1. 選項頁「自動登入」可設定帳號、密碼、安全提問與答案、是否自動登錄。
 2. 帳密只儲存在 `chrome.storage.local` 的 `apk_tw_login_credentials`，**不同步、不匯出備份、不進入診斷包**；可隨時清除。
 3. 「立即自動登入」會：
-   - 檢查 Cookie／站點權限與是否已登入
-   - 開啟可見的登入分頁
-   - 注入腳本填入 `username`、`password`、`questionid`、`answer`，並**強制勾選 `cookietime`（自動登錄）**
-   - 偵測 Cloudflare Turnstile token：若無 Turnstile 或 token 已就緒，點擊 `loginsubmit`
-   - 若 Turnstile 尚未完成，會在頁面注入 watcher；當 `cf-turnstile-response` token 出現時自動勾選自動登錄並送出表單
-   - 等待登入 cookie／登入狀態（最多 120 秒，每秒重新檢查表單與 token，並重新確認自動登錄已勾選）；若背景等待逾時，回傳 `needsManualAction` 並保留登入分頁與 watcher 讓使用者完成驗證
+   - 檢查 Cookie／站點權限與已儲存的帳密
+   - 開啟可見的登入分頁，並寫入 15 分鐘有效的啟動狀態 `apk_tw_auto_login_armed`（含本次送出次數，上限 3 次）
+   - 登入頁載入時，專屬 content script `login-autofill.js`（匹配 `https://apk.tw/member.php*`）接手處理：
+     - 填入 `username`、`password`、`questionid`、`answer`
+     - **每 300ms 確認 `cookietime`（自動登錄）已勾選**，未勾選就 `click()`
+     - 偵測 `cf-turnstile-response` token；若無 Turnstile 或 token 已就緒，點擊 `loginsubmit`
+     - 若頁面出現圖形驗證碼 `seccodeverify` 且未填，暫停送出等待使用者手動輸入
+     - 狀態回報給 background 並寫入 Debug 日誌（`category: "login"`，訊息前綴 `[page]`）
+   - background 每秒檢查登入 cookie 與分頁 URL（最多 150 秒）；登入成功才清除啟動狀態
+   - 背景等待結束仍會保留啟動狀態與分頁，`login-autofill.js` 會持續等到 Turnstile 完成並自動送出（最長 15 分鐘）
+   - content script 不依賴 service worker 存活，因此人機驗證需要較長時間也不會中斷
 4. 登入成功後，既有的 cookie 監聽與登入後自動補簽流程會接手執行簽到。
 
 ## 限制

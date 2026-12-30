@@ -3,6 +3,19 @@
 所有重要變更都記錄於此檔案。格式參考 [Keep a Changelog](https://keepachangelog.com/zh-TW/1.1.0/)，
 版本號遵循 [Semantic Versioning](https://semver.org/lang/zh-TW/)。
 
+## [2.2.5] - 2026-12-31
+
+### Fixed
+
+- 自動登入改由登入頁專屬 content script（`login-autofill.js`，匹配 `https://apk.tw/member.php*`）負責，不再依賴 background service worker 每秒注入腳本，因此 Cloudflare Turnstile 需要較長時間時仍會持續等待並自動處理：
+  - 每 300ms 確認「自動登錄（`cookietime`）」已勾選（未勾選就 `click()`）
+  - 持續補填帳號、密碼、安全提問與答案
+  - 偵測到 `cf-turnstile-response` token 後自動點擊 `loginsubmit`
+  - 若頁面需要圖形驗證碼（`seccodeverify`）且尚未輸入，會暫停送出並等待使用者手動填寫
+- 新增自動登入啟動狀態 `apk_tw_auto_login_armed`（15 分鐘後失效，內含本次送出次數，上限 3 次避免登入失敗無限重送）。
+- 新增 actions `getAutoLoginArmedState`、`reportAutoLoginState`；頁面 helper 的狀態會寫入 Debug 日誌（`category: "login"`，訊息前綴 `[page]`）。
+- 清除登入資料或清除所有本機資料時會一併移除自動登入狀態；該狀態不會進入備份、匯出資料或診斷包。
+
 ## [2.2.4] - 2026-12-31
 
 ### Fixed
@@ -286,6 +299,7 @@
 - 修正「今日已簽到」早退時跳過每週積分領取的問題。
 - 所有背景請求加上逾時與重試。
 
+[2.2.5]: https://github.com/js0935/APK_TW_SignIn_Extension/compare/v2.2.4...v2.2.5
 [2.2.4]: https://github.com/js0935/APK_TW_SignIn_Extension/compare/v2.2.3...v2.2.4
 [2.2.3]: https://github.com/js0935/APK_TW_SignIn_Extension/compare/v2.2.2...v2.2.3
 [2.2.2]: https://github.com/js0935/APK_TW_SignIn_Extension/compare/v2.2.1...v2.2.2

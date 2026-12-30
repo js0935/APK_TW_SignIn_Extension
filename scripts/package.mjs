@@ -14,6 +14,7 @@ const entriesToShip = [
   'manifest.json',
   'background.js',
   'zero-csp.js',
+  'login-autofill.js',
   'popup.html',
   'popup.js',
   'options.html',

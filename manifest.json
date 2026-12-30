@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "__MSG_extName__",
-  "version": "2.2.4",
+  "version": "2.2.5",
   "description": "__MSG_extDesc__",
   "default_locale": "zh_TW",
   "author": "Extension Developer",
@@ -40,6 +40,12 @@
       "matches": ["https://apk.tw/*"],
       "js": ["zero-csp.js"],
       "run_at": "document_end",
+      "world": "ISOLATED"
+    },
+    {
+      "matches": ["https://apk.tw/member.php*"],
+      "js": ["login-autofill.js"],
+      "run_at": "document_idle",
       "world": "ISOLATED"
     }
   ],

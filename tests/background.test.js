@@ -1485,6 +1485,74 @@ test('login credentials are stored locally, reported without secrets, and can be
   assert.equal(stub.localStore.apk_tw_login_credentials, undefined);
 });
 
+test('auto login armed state is shared with the login page helper and limited to three submits', async () => {
+  const stub = createChromeStub({
+    cookies: [AUTH_COOKIE],
+    sync: { notifications: false, weeklyTaskEnabled: false, debugMode: true }
+  });
+  await loadBackground(stub);
+  await sendMessage(stub, {
+    action: 'saveLoginCredentials',
+    credentials: { username: 'alice', password: 'secret-password', questionId: '0', cookietime: true }
+  });
+
+  const idle = await sendMessage(stub, { action: 'getAutoLoginArmedState' });
+  assert.equal(idle.armed, false);
+
+  stub.localStore.apk_tw_auto_login_armed = {
+    armed: true,
+    tabId: 101,
+    submitCount: 0,
+    createdAt: Date.now(),
+    expiresAt: Date.now() + 60_000
+  };
+  const armed = await sendMessage(stub, { action: 'getAutoLoginArmedState' });
+  assert.equal(armed.armed, true);
+  assert.equal(armed.credentials.username, 'alice');
+  assert.equal(armed.credentials.password, 'secret-password');
+
+  for (let i = 1; i <= 3; i++) {
+    const res = await sendMessage(stub, {
+      action: 'reportAutoLoginState',
+      event: 'submitted',
+      message: 'click login',
+      detail: { checkboxChecked: true }
+    });
+    assert.equal(res.allow, true);
+    assert.equal(stub.localStore.apk_tw_auto_login_armed.submitCount, i);
+  }
+  const fourth = await sendMessage(stub, {
+    action: 'reportAutoLoginState',
+    event: 'submitted',
+    message: 'click login',
+    detail: null
+  });
+  assert.equal(fourth.allow, false);
+
+  const logs = await sendMessage(stub, { action: 'getDebugLogs' });
+  assert.ok(logs.some((entry) => entry.category === 'login' && entry.message.includes('submitted')));
+
+  stub.localStore.apk_tw_auto_login_armed = {
+    armed: true,
+    tabId: 101,
+    submitCount: 0,
+    createdAt: Date.now() - 120_000,
+    expiresAt: Date.now() - 1
+  };
+  const expired = await sendMessage(stub, { action: 'getAutoLoginArmedState' });
+  assert.equal(expired.armed, false);
+
+  stub.localStore.apk_tw_auto_login_armed = {
+    armed: true,
+    tabId: 101,
+    submitCount: 0,
+    createdAt: Date.now(),
+    expiresAt: Date.now() + 60_000
+  };
+  await sendMessage(stub, { action: 'clearLoginCredentials' });
+  assert.equal(stub.localStore.apk_tw_auto_login_armed, undefined);
+});
+
 test('test notification and alarm rescheduling actions work', async () => {
   const stub = createChromeStub({
     cookies: [AUTH_COOKIE],

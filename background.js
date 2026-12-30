@@ -93,6 +93,7 @@ const STORAGE_KEYS = {
   AUTO_BACKUPS: 'apk_tw_auto_backups',
   SITE_DATA: 'apk_tw_site_data',
   LOGIN_CREDENTIALS: 'apk_tw_login_credentials',
+  AUTO_LOGIN_ARMED: 'apk_tw_auto_login_armed',
   DEBUG_LOGS: 'apk_tw_debug_logs'
 };
 
@@ -1943,11 +1944,82 @@ class APKTwBackground {
 
   async clearLoginCredentials() {
     try {
-      await ext.storage.local.remove(STORAGE_KEYS.LOGIN_CREDENTIALS);
+      await ext.storage.local.remove([STORAGE_KEYS.LOGIN_CREDENTIALS, STORAGE_KEYS.AUTO_LOGIN_ARMED]);
       return { success: true, status: await this.getLoginCredentialStatus() };
     } catch (error) {
       return { success: false, error: error.message };
     }
+  }
+
+  async getAutoLoginArmedState() {
+    try {
+      const data = await ext.storage.local.get(STORAGE_KEYS.AUTO_LOGIN_ARMED);
+      const record = data[STORAGE_KEYS.AUTO_LOGIN_ARMED];
+      if (!record || typeof record !== 'object' || !record.armed) return { armed: false };
+      if (Date.now() > Number(record.expiresAt || 0)) return { armed: false, expired: true };
+      const credentials = await this.getLoginCredentials();
+      if (!credentials || !credentials.username || !credentials.password) return { armed: false };
+      return {
+        armed: true,
+        credentials: {
+          username: credentials.username,
+          password: credentials.password,
+          questionId: String(credentials.questionId || '0'),
+          answer: credentials.answer || '',
+          cookietime: credentials.cookietime !== false
+        },
+        submitCount: Number(record.submitCount || 0),
+        tabId: record.tabId ?? null,
+        expiresAt: Number(record.expiresAt || 0)
+      };
+    } catch {
+      return { armed: false };
+    }
+  }
+
+  async armAutoLogin(tabId, minutes = 15) {
+    const now = Date.now();
+    const record = {
+      armed: true,
+      tabId: tabId ?? null,
+      submitCount: 0,
+      createdAt: now,
+      expiresAt: now + Math.max(1, Number(minutes) || 15) * 60 * 1000
+    };
+    await ext.storage.local.set({ [STORAGE_KEYS.AUTO_LOGIN_ARMED]: record });
+    return record;
+  }
+
+  async disarmAutoLogin() {
+    try {
+      await ext.storage.local.remove(STORAGE_KEYS.AUTO_LOGIN_ARMED);
+    } catch {
+      /* ignore */
+    }
+  }
+
+  async reportAutoLoginState(input) {
+    const event = String(input?.event || 'state').slice(0, 40);
+    const message = String(input?.message || '');
+    const detail = input?.detail && typeof input.detail === 'object' ? input.detail : {};
+    await this.debugLog('login', `[page] ${event}: ${message}`, detail);
+    let allow = true;
+    if (event === 'submitted') {
+      try {
+        const data = await ext.storage.local.get(STORAGE_KEYS.AUTO_LOGIN_ARMED);
+        const record = data[STORAGE_KEYS.AUTO_LOGIN_ARMED];
+        if (record && typeof record === 'object') {
+          const submitCount = Number(record.submitCount || 0) + 1;
+          record.submitCount = submitCount;
+          record.lastSubmittedAt = Date.now();
+          await ext.storage.local.set({ [STORAGE_KEYS.AUTO_LOGIN_ARMED]: record });
+          allow = submitCount <= 3;
+        }
+      } catch {
+        /* ignore */
+      }
+    }
+    return { success: true, allow };
   }
 
   async autoLogin() {
@@ -1975,15 +2047,16 @@ class APKTwBackground {
     let tab;
     let submitted = false;
     let submittedAt = 0;
-    let sawTurnstile = false;
-    let lastState = null;
+    let lastNote = '';
     try {
       tab = await ext.tabs.create({
         url: buildSiteUrl(settings.siteBaseUrl, LOGIN_PATH),
         active: true
       });
       const tabId = tab.id;
-      for (let i = 0; i < 120; i++) {
+      await this.armAutoLogin(tabId, 15);
+      await this.debugLog('login', '自動登入已啟動，交由登入頁 helper 填表與送出', { tabId });
+      for (let i = 0; i < 150; i++) {
         await sleep(1000);
         let tabUrl = '';
         try {
@@ -1992,159 +2065,47 @@ class APKTwBackground {
             tabUrl = info?.url || '';
           }
         } catch {
-          /* tab may be navigating */
+          /* tab may be navigating or closed */
         }
         const onLoginPage = /member\.php\?mod=logging/i.test(tabUrl);
         const loggedIn = await this.checkLoginStatus(settings);
         if (loggedIn && !onLoginPage) {
+          await this.disarmAutoLogin();
           await this.debugLog('login', '自動登入成功', { tabId, url: tabUrl });
           return { success: true, tabId, message: '登入成功' };
         }
-        if (submitted && Date.now() - submittedAt > 15000) break;
-        let state = null;
+        let record = null;
         try {
-          const results = await ext.scripting.executeScript({
-            target: { tabId },
-            func: (cred) => {
-              const form = document.querySelector('form[name="login"], form[id^="loginform_"]');
-              if (!form) {
-                return {
-                  formFound: false,
-                  url: globalThis.location.href,
-                  alreadyLoggedIn: /\/forum\.php$/i.test(globalThis.location.pathname)
-                };
-              }
-              const setVal = (el, value) => {
-                if (!el) return;
-                const proto =
-                  el instanceof globalThis.HTMLTextAreaElement
-                    ? globalThis.HTMLTextAreaElement.prototype
-                    : globalThis.HTMLInputElement.prototype;
-                const setter = Object.getOwnPropertyDescriptor(proto, 'value')?.set;
-                if (setter) setter.call(el, value);
-                else el.value = value;
-                el.dispatchEvent(new globalThis.Event('input', { bubbles: true }));
-                el.dispatchEvent(new globalThis.Event('change', { bubbles: true }));
-              };
-              const userInput = form.querySelector('input[name="username"]');
-              const passInput = form.querySelector('input[name="password"]');
-              if (userInput && !userInput.value) setVal(userInput, cred.username);
-              if (passInput && !passInput.value) setVal(passInput, cred.password);
-              const question = form.querySelector('select[name="questionid"]');
-              if (question) {
-                question.value = String(cred.questionId || '0');
-                question.dispatchEvent(new globalThis.Event('change', { bubbles: true }));
-              }
-              const answerInput = form.querySelector('input[name="answer"]');
-              if (answerInput && cred.questionId !== '0' && cred.answer) {
-                setVal(answerInput, cred.answer);
-              }
-              const cookieCheckbox = form.querySelector('input[name="cookietime"]');
-              let checkboxChecked = false;
-              if (cookieCheckbox) {
-                if (!cookieCheckbox.checked) cookieCheckbox.click();
-                else cookieCheckbox.dispatchEvent(new globalThis.Event('change', { bubbles: true }));
-                checkboxChecked = cookieCheckbox.checked;
-              }
-              const turnstileInput = form.querySelector('input[name="cf-turnstile-response"]');
-              const turnstileWidget = form.querySelector(
-                '.cf-turnstile_box, iframe[src*="challenges.cloudflare.com"]'
-              );
-              const hasTurnstile = !!(turnstileInput || turnstileWidget);
-              const tokenReady = !hasTurnstile || !!(turnstileInput && turnstileInput.value);
-              const submitForm = () => {
-                if (form.dataset.apkTwAutoLoginSubmitted === '1') return false;
-                form.dataset.apkTwAutoLoginSubmitted = '1';
-                const btn = form.querySelector(
-                  'button[name="loginsubmit"], button[type="submit"], input[type="submit"]'
-                );
-                if (btn) btn.click();
-                else if (form.requestSubmit) form.requestSubmit();
-                return true;
-              };
-              let submittedNow = false;
-              if (tokenReady) {
-                submittedNow = submitForm();
-              } else if (form.dataset.apkTwAutoLogin !== '1') {
-                form.dataset.apkTwAutoLogin = '1';
-                let attempts = 0;
-                const timer = globalThis.setInterval(() => {
-                  attempts += 1;
-                  const token = form.querySelector('input[name="cf-turnstile-response"]')?.value;
-                  if (token) {
-                    const checkbox = form.querySelector('input[name="cookietime"]');
-                    if (checkbox && !checkbox.checked) checkbox.click();
-                    globalThis.clearInterval(timer);
-                    submitForm();
-                  } else if (attempts > 1200) {
-                    globalThis.clearInterval(timer);
-                  }
-                }, 500);
-              }
-              return {
-                formFound: true,
-                checkboxChecked,
-                hasTurnstile,
-                tokenReady,
-                submitted: submittedNow
-              };
-            },
-            args: [credentials]
-          });
-          state = results[0]?.result || null;
-        } catch (error) {
-          if (i === 0 || i % 10 === 0) {
-            await this.debugLog('login', '注入登入腳本失敗', {
-              tabId,
-              url: tabUrl,
-              error: error.message
-            });
-          }
-          continue;
+          const data = await ext.storage.local.get(STORAGE_KEYS.AUTO_LOGIN_ARMED);
+          record = data[STORAGE_KEYS.AUTO_LOGIN_ARMED] || null;
+        } catch {
+          /* ignore */
         }
-        if (!state || !state.formFound) {
-          if (state?.alreadyLoggedIn && loggedIn) {
-            await this.debugLog('login', '自動登入成功', { tabId, url: state.url });
-            return { success: true, tabId, message: '登入成功' };
-          }
-          if (i === 0 || i % 10 === 0) {
-            await this.debugLog('login', '等待登入表單', {
-              tabId,
-              url: tabUrl || state?.url || ''
-            });
-          }
-          continue;
-        }
-        lastState = state;
-        if (state.hasTurnstile) sawTurnstile = true;
-        if (state.submitted && !submitted) {
+        if (record && Number(record.submitCount || 0) > 0 && !submitted) {
           submitted = true;
           submittedAt = Date.now();
+          await this.debugLog('login', '登入頁已送出表單，等待登入結果', { tabId, url: tabUrl });
         }
-        if (i === 0 || state.submitted || (state.tokenReady && !submitted)) {
-          await this.debugLog(
-            'login',
-            `表單狀態 checkbox=${state.checkboxChecked} turnstile=${state.hasTurnstile} token=${state.tokenReady} submitted=${state.submitted}`,
-            { tabId }
-          );
+        if (submitted && Date.now() - submittedAt > 20000) break;
+        const note = `url=${tabUrl} submitted=${submitted}`;
+        if (note !== lastNote && (i === 0 || submitted)) {
+          lastNote = note;
+          await this.debugLog('login', '等待登入結果', { tabId, url: tabUrl, submitted });
         }
       }
-      await this.debugLog('login', '自動登入未完成', {
+      await this.debugLog('login', '背景等待結束，登入頁 helper 仍會繼續等待 Turnstile', {
         tabId,
-        submitted,
-        sawTurnstile,
-        lastState
+        submitted
       });
       return {
         success: false,
         needsManualAction: true,
+        pageWatcher: true,
         tabId,
-        errorCode: submitted ? 'login_incomplete' : sawTurnstile ? 'turnstile_required' : 'login_incomplete',
+        errorCode: submitted ? 'login_incomplete' : 'turnstile_required',
         error: submitted
-          ? '已送出登入表單但未完成登入，請確認帳號密碼或驗證碼'
-          : sawTurnstile
-            ? '請在登入分頁完成 Cloudflare 人機驗證，完成後會自動送出登入表單'
-            : '登入未完成，請確認帳號密碼或驗證碼'
+          ? '已送出登入表單但尚未完成登入，請確認帳號密碼或驗證碼'
+          : '請在登入分頁完成 Cloudflare 人機驗證，完成後會自動勾選自動登錄並送出表單'
       };
     } catch (error) {
       await this.debugLog('login', '自動登入失敗', { error: error.message });
@@ -3024,6 +2985,7 @@ class APKTwBackground {
         STORAGE_KEYS.AUTO_BACKUPS,
         STORAGE_KEYS.SITE_DATA,
         STORAGE_KEYS.LOGIN_CREDENTIALS,
+        STORAGE_KEYS.AUTO_LOGIN_ARMED,
         STORAGE_KEYS.DEBUG_LOGS
       ]);
       await this.setupAlarms();
@@ -3088,6 +3050,8 @@ class APKTwBackground {
       saveLoginCredentials: () => this.saveLoginCredentials(message.credentials),
       clearLoginCredentials: () => this.clearLoginCredentials(),
       autoLogin: () => this.autoLogin(),
+      getAutoLoginArmedState: () => this.getAutoLoginArmedState(),
+      reportAutoLoginState: () => this.reportAutoLoginState(message),
       refreshPermissions: async () => {
         await this.handlePermissionsChanged();
         return { success: true, permissions: await this.getPermissionStatus() };

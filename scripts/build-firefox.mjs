@@ -36,6 +36,7 @@ writeFileSync(
 
 for (const entry of [
   'zero-csp.js',
+  'login-autofill.js',
   'popup.html',
   'popup.js',
   'options.html',
