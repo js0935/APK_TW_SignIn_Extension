@@ -1553,6 +1553,41 @@ test('auto login armed state is shared with the login page helper and limited to
   assert.equal(stub.localStore.apk_tw_auto_login_armed, undefined);
 });
 
+test('turnstile load failure is logged once per armed auto login attempt', async () => {
+  const stub = createChromeStub({
+    cookies: [AUTH_COOKIE],
+    sync: { notifications: false, weeklyTaskEnabled: false, debugMode: true }
+  });
+  await loadBackground(stub);
+  stub.localStore.apk_tw_auto_login_armed = {
+    armed: true,
+    tabId: 101,
+    submitCount: 0,
+    createdAt: Date.now(),
+    expiresAt: Date.now() + 60_000
+  };
+
+  const first = await sendMessage(stub, {
+    action: 'reportAutoLoginState',
+    event: 'turnstile_failed',
+    message: 'Cloudflare 驗證框載入失敗: 驗證框載入失敗，可能被廣告阻擋器擋住',
+    detail: { turnstileMessage: '驗證框載入失敗，可能被廣告阻擋器擋住' }
+  });
+  assert.equal(first.success, true);
+  await sendMessage(stub, {
+    action: 'reportAutoLoginState',
+    event: 'turnstile_failed',
+    message: 'Cloudflare 驗證框載入失敗: again',
+    detail: null
+  });
+
+  const logs = await sendMessage(stub, { action: 'getLogs' });
+  const hits = logs.filter((entry) => entry.message.includes('Cloudflare 驗證框載入失敗'));
+  assert.equal(hits.length, 1);
+  assert.equal(hits[0].success, false);
+  assert.equal(stub.localStore.apk_tw_auto_login_armed.turnstileFailLogged, true);
+});
+
 test('test notification and alarm rescheduling actions work', async () => {
   const stub = createChromeStub({
     cookies: [AUTH_COOKIE],

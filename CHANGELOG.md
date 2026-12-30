@@ -3,6 +3,18 @@
 所有重要變更都記錄於此檔案。格式參考 [Keep a Changelog](https://keepachangelog.com/zh-TW/1.1.0/)，
 版本號遵循 [Semantic Versioning](https://semver.org/lang/zh-TW/)。
 
+## [2.2.7] - 2026-12-31
+
+### Fixed
+
+- 依 REA 6.8.0 重新擷取登入頁後確認：登入表單是 `onsubmit="...ajaxpost(...);return false;"` 的 AJAX 送出，`cf-turnstile-response` 為空時伺服器只回「抱歉，驗證碼填寫錯誤」，因此自動登入必須等 token 就緒才送出。
+- `login-autofill.js` 新增 Cloudflare 驗證框失敗偵測：讀取 `#cf_turnstile_<HASH>_msg` 訊息與 `window.__cfTurnstileFail`，偵測到載入失敗時
+  - 回報 `turnstile_failed` 事件（含錯誤文字）到 Debug 日誌
+  - 自動點擊訊息內的「重新驗證」連結重試（最多 3 次、每次間隔 15 秒）
+- `background.js` 收到 `turnstile_failed` 時寫入一般日誌（每個自動登入回合只記一次）：`自動登入：Cloudflare 驗證框載入失敗（請檢查廣告阻擋器或網路是否擋住 challenges.cloudflare.com）`。
+- 逾時訊息補充提示：若驗證框一直沒出現，檢查廣告阻擋器是否擋住 `challenges.cloudflare.com`，或改用無痕視窗登入。
+- 新增單元測試：`turnstile load failure is logged once per armed auto login attempt`。
+
 ## [2.2.6] - 2026-12-31
 
 ### Fixed
@@ -308,6 +320,7 @@
 - 修正「今日已簽到」早退時跳過每週積分領取的問題。
 - 所有背景請求加上逾時與重試。
 
+[2.2.7]: https://github.com/js0935/APK_TW_SignIn_Extension/compare/v2.2.6...v2.2.7
 [2.2.6]: https://github.com/js0935/APK_TW_SignIn_Extension/compare/v2.2.5...v2.2.6
 [2.2.5]: https://github.com/js0935/APK_TW_SignIn_Extension/compare/v2.2.4...v2.2.5
 [2.2.4]: https://github.com/js0935/APK_TW_SignIn_Extension/compare/v2.2.3...v2.2.4

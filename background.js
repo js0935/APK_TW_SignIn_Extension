@@ -2004,6 +2004,22 @@ class APKTwBackground {
     const detail = input?.detail && typeof input.detail === 'object' ? input.detail : {};
     await this.debugLog('login', `[page] ${event}: ${message}`, detail);
     let allow = true;
+    if (event === 'turnstile_failed') {
+      try {
+        const data = await ext.storage.local.get(STORAGE_KEYS.AUTO_LOGIN_ARMED);
+        const record = data[STORAGE_KEYS.AUTO_LOGIN_ARMED];
+        if (record && typeof record === 'object' && !record.turnstileFailLogged) {
+          record.turnstileFailLogged = true;
+          await ext.storage.local.set({ [STORAGE_KEYS.AUTO_LOGIN_ARMED]: record });
+          await this.addLog(
+            '自動登入：Cloudflare 驗證框載入失敗（請檢查廣告阻擋器或網路是否擋住 challenges.cloudflare.com）',
+            false
+          );
+        }
+      } catch {
+        /* ignore */
+      }
+    }
     if (event === 'submitted') {
       await this.addLog('自動登入：已送出登入表單', true);
       try {
@@ -2111,7 +2127,7 @@ class APKTwBackground {
         errorCode: submitted ? 'login_incomplete' : 'turnstile_required',
         error: submitted
           ? '已送出登入表單但尚未完成登入，請確認帳號密碼或驗證碼'
-          : '請在登入分頁完成 Cloudflare 人機驗證，完成後會自動勾選自動登錄並送出表單'
+          : '請在登入分頁完成 Cloudflare 人機驗證，完成後會自動勾選自動登錄並送出表單。若驗證框一直沒有出現，請確認廣告阻擋器沒有擋住 challenges.cloudflare.com，或改用無痕視窗登入'
       };
     } catch (error) {
       await this.debugLog('login', '自動登入失敗', { error: error.message });

@@ -134,6 +134,13 @@
     }
   }
 
+  function turnstileFailure() {
+    const msgEl = document.querySelector('[id^="cf_turnstile_"][id$="_msg"]');
+    const text = msgEl && isVisible(msgEl) ? (msgEl.textContent || '').trim() : '';
+    const failedFlag = globalThis.__cfTurnstileFail === 1 || globalThis.__cfTurnstileFail === true;
+    return { failed: !!text || failedFlag, text, msgEl };
+  }
+
   async function run() {
     const armed = await waitForArmed();
     if (!armed) return;
@@ -156,6 +163,8 @@
     });
 
     let lastStateKey = '';
+    let lastRetryAt = 0;
+    let retryCount = 0;
     while (Date.now() < expiresAt) {
       const form = findForm();
       if (!form) {
@@ -169,13 +178,15 @@
       const turnstile = hasTurnstile(form);
       const seccode = form.querySelector('input[name="seccodeverify"]');
       const seccodeNeeded = !!(seccode && isVisible(seccode) && !seccode.value.trim());
+      const failure = turnstile && !token ? turnstileFailure() : { failed: false, text: '', msgEl: null };
 
       const stateKey = [
         `checkbox=${checkbox.checked}`,
         `checkboxFound=${checkbox.found}`,
         `turnstile=${turnstile}`,
         `token=${!!token}`,
-        `seccode=${seccodeNeeded}`
+        `seccode=${seccodeNeeded}`,
+        `tsFailed=${failure.failed}`
       ].join(' ');
       if (stateKey !== lastStateKey) {
         lastStateKey = stateKey;
@@ -185,8 +196,35 @@
           checkboxChecked: checkbox.checked,
           hasTurnstile: turnstile,
           tokenReady: !!token,
-          seccodeNeeded
+          seccodeNeeded,
+          turnstileFailed: failure.failed,
+          turnstileMessage: failure.text.slice(0, 200)
         });
+        if (failure.failed) {
+          await report(
+            'turnstile_failed',
+            `Cloudflare 驗證框載入失敗: ${failure.text || 'cf-turnstile 未載入'}`,
+            {
+              url: globalThis.location.href,
+              turnstileMessage: failure.text.slice(0, 200),
+              retryCount
+            }
+          );
+        }
+      }
+
+      if (failure.failed && failure.msgEl) {
+        const retryLink = failure.msgEl.querySelector('a');
+        if (retryLink && retryCount < 3 && Date.now() - lastRetryAt > 15000) {
+          lastRetryAt = Date.now();
+          retryCount += 1;
+          await report('turnstile_retry', '嘗試重新載入 Cloudflare 驗證框', { retryCount });
+          try {
+            retryLink.click();
+          } catch {
+            /* ignore */
+          }
+        }
       }
 
       if (seccodeNeeded || (turnstile && !token)) {
