@@ -1967,9 +1967,6 @@ class APKTwBackground {
         error: '需要授予 Cookie 與站點權限才能自動登入'
       };
     }
-    if (await this.checkLoginStatus(settings)) {
-      return { success: true, alreadyLoggedIn: true, message: '已登入' };
-    }
     let tab;
     let submitted = false;
     let submittedAt = 0;
@@ -1983,8 +1980,19 @@ class APKTwBackground {
       const tabId = tab.id;
       for (let i = 0; i < 120; i++) {
         await sleep(1000);
-        if (await this.checkLoginStatus(settings)) {
-          await this.debugLog('login', '自動登入成功', { tabId });
+        let tabUrl = '';
+        try {
+          if (ext.tabs?.get) {
+            const info = await ext.tabs.get(tabId);
+            tabUrl = info?.url || '';
+          }
+        } catch {
+          /* tab may be navigating */
+        }
+        const onLoginPage = /member\.php\?mod=logging/i.test(tabUrl);
+        const loggedIn = await this.checkLoginStatus(settings);
+        if (loggedIn && !onLoginPage) {
+          await this.debugLog('login', '自動登入成功', { tabId, url: tabUrl });
           return { success: true, tabId, message: '登入成功' };
         }
         if (submitted && Date.now() - submittedAt > 15000) break;
@@ -1995,7 +2003,11 @@ class APKTwBackground {
             func: (cred) => {
               const form = document.querySelector('form[name="login"], form[id^="loginform_"]');
               if (!form) {
-                return { formFound: false, url: globalThis.location.href };
+                return {
+                  formFound: false,
+                  url: globalThis.location.href,
+                  alreadyLoggedIn: /\/forum\.php$/i.test(globalThis.location.pathname)
+                };
               }
               const setVal = (el, value) => {
                 if (!el) return;
@@ -2075,10 +2087,29 @@ class APKTwBackground {
             args: [credentials]
           });
           state = results[0]?.result || null;
-        } catch {
+        } catch (error) {
+          if (i === 0 || i % 10 === 0) {
+            await this.debugLog('login', '注入登入腳本失敗', {
+              tabId,
+              url: tabUrl,
+              error: error.message
+            });
+          }
           continue;
         }
-        if (!state || !state.formFound) continue;
+        if (!state || !state.formFound) {
+          if (state?.alreadyLoggedIn && loggedIn) {
+            await this.debugLog('login', '自動登入成功', { tabId, url: state.url });
+            return { success: true, tabId, message: '登入成功' };
+          }
+          if (i === 0 || i % 10 === 0) {
+            await this.debugLog('login', '等待登入表單', {
+              tabId,
+              url: tabUrl || state?.url || ''
+            });
+          }
+          continue;
+        }
         lastState = state;
         if (state.hasTurnstile) sawTurnstile = true;
         if (state.submitted && !submitted) {

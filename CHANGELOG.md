@@ -3,6 +3,16 @@
 所有重要變更都記錄於此檔案。格式參考 [Keep a Changelog](https://keepachangelog.com/zh-TW/1.1.0/)，
 版本號遵循 [Semantic Versioning](https://semver.org/lang/zh-TW/)。
 
+## [2.2.3] - 2026-12-31
+
+### Fixed
+
+- 修正自動登入在「已有舊 cookie 但實際仍在登入頁」時直接回傳已登入、不填表／不勾自動登錄／不按登入的問題：
+  - 不再於開啟登入頁前只憑 cookie 存在就提前結束。
+  - 迴圈中改用 `tabs.get` 檢查目前分頁 URL；若仍在 `member.php?mod=logging` 登入頁，即使 cookie 存在也繼續填表、勾選 `cookietime` 與送出。
+  - 若登入頁已自動導向 `forum.php` 且 cookie 存在才視為已登入。
+- Debug 日誌新增「等待登入表單」「注入登入腳本失敗」與目前分頁 URL，便於判斷是頁面未載入、腳本注入失敗或表單選擇器不符。
+
 ## [2.2.2] - 2026-12-31
 
 ### Fixed
@@ -268,6 +278,7 @@
 - 修正「今日已簽到」早退時跳過每週積分領取的問題。
 - 所有背景請求加上逾時與重試。
 
+[2.2.3]: https://github.com/js0935/APK_TW_SignIn_Extension/compare/v2.2.2...v2.2.3
 [2.2.2]: https://github.com/js0935/APK_TW_SignIn_Extension/compare/v2.2.1...v2.2.2
 [2.2.1]: https://github.com/js0935/APK_TW_SignIn_Extension/compare/v2.2.0...v2.2.1
 [2.2.0]: https://github.com/js0935/APK_TW_SignIn_Extension/compare/v2.1.7...v2.2.0
