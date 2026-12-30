@@ -2,7 +2,7 @@
 
 ![Chrome Extension](https://img.shields.io/badge/Chrome-Extension-green)
 ![Manifest V3](https://img.shields.io/badge/Manifest-V3-blue)
-![Version](https://img.shields.io/badge/version-2.2.1-blue)
+![Version](https://img.shields.io/badge/version-2.2.2-blue)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 ![Downloads](https://img.shields.io/github/downloads/js0935/APK_TW_SignIn_Extension/total?label=downloads)
 ![Latest Release](https://img.shields.io/github/v/release/js0935/APK_TW_SignIn_Extension?label=latest%20release)

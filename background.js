@@ -1971,19 +1971,23 @@ class APKTwBackground {
       return { success: true, alreadyLoggedIn: true, message: '已登入' };
     }
     let tab;
+    let submitted = false;
+    let submittedAt = 0;
     let sawTurnstile = false;
+    let lastState = null;
     try {
       tab = await ext.tabs.create({
         url: buildSiteUrl(settings.siteBaseUrl, LOGIN_PATH),
         active: true
       });
       const tabId = tab.id;
-      for (let i = 0; i < 30; i++) {
+      for (let i = 0; i < 120; i++) {
         await sleep(1000);
         if (await this.checkLoginStatus(settings)) {
           await this.debugLog('login', '自動登入成功', { tabId });
           return { success: true, tabId, message: '登入成功' };
         }
+        if (submitted && Date.now() - submittedAt > 15000) break;
         let state = null;
         try {
           const results = await ext.scripting.executeScript({
@@ -2019,16 +2023,21 @@ class APKTwBackground {
                 setVal(answerInput, cred.answer);
               }
               const cookieCheckbox = form.querySelector('input[name="cookietime"]');
+              let checkboxChecked = false;
               if (cookieCheckbox) {
-                cookieCheckbox.checked = true;
-                cookieCheckbox.dispatchEvent(new globalThis.Event('change', { bubbles: true }));
+                if (!cookieCheckbox.checked) cookieCheckbox.click();
+                else cookieCheckbox.dispatchEvent(new globalThis.Event('change', { bubbles: true }));
+                checkboxChecked = cookieCheckbox.checked;
               }
               const turnstileInput = form.querySelector('input[name="cf-turnstile-response"]');
               const turnstileWidget = form.querySelector(
                 '.cf-turnstile_box, iframe[src*="challenges.cloudflare.com"]'
               );
               const hasTurnstile = !!(turnstileInput || turnstileWidget);
+              const tokenReady = !hasTurnstile || !!(turnstileInput && turnstileInput.value);
               const submitForm = () => {
+                if (form.dataset.apkTwAutoLoginSubmitted === '1') return false;
+                form.dataset.apkTwAutoLoginSubmitted = '1';
                 const btn = form.querySelector(
                   'button[name="loginsubmit"], button[type="submit"], input[type="submit"]'
                 );
@@ -2036,28 +2045,32 @@ class APKTwBackground {
                 else if (form.requestSubmit) form.requestSubmit();
                 return true;
               };
-              if (!hasTurnstile || (turnstileInput && turnstileInput.value)) {
-                submitForm();
-                return { formFound: true, submitted: true, hasTurnstile };
+              let submittedNow = false;
+              if (tokenReady) {
+                submittedNow = submitForm();
+              } else if (form.dataset.apkTwAutoLogin !== '1') {
+                form.dataset.apkTwAutoLogin = '1';
+                let attempts = 0;
+                const timer = globalThis.setInterval(() => {
+                  attempts += 1;
+                  const token = form.querySelector('input[name="cf-turnstile-response"]')?.value;
+                  if (token) {
+                    const checkbox = form.querySelector('input[name="cookietime"]');
+                    if (checkbox && !checkbox.checked) checkbox.click();
+                    globalThis.clearInterval(timer);
+                    submitForm();
+                  } else if (attempts > 1200) {
+                    globalThis.clearInterval(timer);
+                  }
+                }, 500);
               }
-              if (form.dataset.apkTwAutoLogin === '1') {
-                return { formFound: true, submitted: false, hasTurnstile, waiting: true };
-              }
-              form.dataset.apkTwAutoLogin = '1';
-              let attempts = 0;
-              const timer = globalThis.setInterval(() => {
-                attempts += 1;
-                const token = form.querySelector('input[name="cf-turnstile-response"]')?.value;
-                if (token) {
-                  const checkbox = form.querySelector('input[name="cookietime"]');
-                  if (checkbox) checkbox.checked = true;
-                  globalThis.clearInterval(timer);
-                  submitForm();
-                } else if (attempts > 1200) {
-                  globalThis.clearInterval(timer);
-                }
-              }, 500);
-              return { formFound: true, submitted: false, hasTurnstile, waiting: true };
+              return {
+                formFound: true,
+                checkboxChecked,
+                hasTurnstile,
+                tokenReady,
+                submitted: submittedNow
+              };
             },
             args: [credentials]
           });
@@ -2066,43 +2079,36 @@ class APKTwBackground {
           continue;
         }
         if (!state || !state.formFound) continue;
+        lastState = state;
         if (state.hasTurnstile) sawTurnstile = true;
-        if (state.waiting) {
-          for (let j = 0; j < 12; j++) {
-            await sleep(1000);
-            if (await this.checkLoginStatus(settings)) {
-              await this.debugLog('login', '自動登入成功', { tabId });
-              return { success: true, tabId, message: '登入成功' };
-            }
-          }
-          return {
-            success: false,
-            needsManualAction: true,
-            waiting: true,
-            tabId,
-            errorCode: 'turnstile_required',
-            error: '請在登入分頁完成 Cloudflare 人機驗證，完成後會自動送出登入表單'
-          };
+        if (state.submitted && !submitted) {
+          submitted = true;
+          submittedAt = Date.now();
         }
-        if (state.submitted) {
-          for (let j = 0; j < 8; j++) {
-            await sleep(1000);
-            if (await this.checkLoginStatus(settings)) {
-              await this.debugLog('login', '自動登入成功', { tabId });
-              return { success: true, tabId, message: '登入成功' };
-            }
-          }
-          break;
+        if (i === 0 || state.submitted || (state.tokenReady && !submitted)) {
+          await this.debugLog(
+            'login',
+            `表單狀態 checkbox=${state.checkboxChecked} turnstile=${state.hasTurnstile} token=${state.tokenReady} submitted=${state.submitted}`,
+            { tabId }
+          );
         }
       }
+      await this.debugLog('login', '自動登入未完成', {
+        tabId,
+        submitted,
+        sawTurnstile,
+        lastState
+      });
       return {
         success: false,
         needsManualAction: true,
         tabId,
-        errorCode: sawTurnstile ? 'turnstile_required' : 'login_incomplete',
-        error: sawTurnstile
-          ? '需要完成 Cloudflare 人機驗證後送出登入表單'
-          : '登入未完成，請確認帳號密碼或驗證碼'
+        errorCode: submitted ? 'login_incomplete' : sawTurnstile ? 'turnstile_required' : 'login_incomplete',
+        error: submitted
+          ? '已送出登入表單但未完成登入，請確認帳號密碼或驗證碼'
+          : sawTurnstile
+            ? '請在登入分頁完成 Cloudflare 人機驗證，完成後會自動送出登入表單'
+            : '登入未完成，請確認帳號密碼或驗證碼'
       };
     } catch (error) {
       await this.debugLog('login', '自動登入失敗', { error: error.message });

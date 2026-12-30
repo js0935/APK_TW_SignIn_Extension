@@ -3,6 +3,14 @@
 所有重要變更都記錄於此檔案。格式參考 [Keep a Changelog](https://keepachangelog.com/zh-TW/1.1.0/)，
 版本號遵循 [Semantic Versioning](https://semver.org/lang/zh-TW/)。
 
+## [2.2.2] - 2026-12-31
+
+### Fixed
+
+- 自動登入等待 Cloudflare Turnstile 時間延長為最多 120 秒，背景每秒重新檢查並填表；token 出現後自動送出，不再 12 秒後就停止等待。
+- 「自動登錄（cookietime）」改用 `checkbox.click()` 勾選（原本只設定 property），並在每次重新檢查時確認已勾選；watcher 與背景送出都加上 `apkTwAutoLoginSubmitted` 防止重複送出。
+- Debug 日誌新增自動登入表單狀態（`checkbox`、`turnstile`、`token`、`submitted`），方便診斷停在登入頁的原因。
+
 ## [2.2.1] - 2026-12-31
 
 ### Fixed
@@ -260,6 +268,7 @@
 - 修正「今日已簽到」早退時跳過每週積分領取的問題。
 - 所有背景請求加上逾時與重試。
 
+[2.2.2]: https://github.com/js0935/APK_TW_SignIn_Extension/compare/v2.2.1...v2.2.2
 [2.2.1]: https://github.com/js0935/APK_TW_SignIn_Extension/compare/v2.2.0...v2.2.1
 [2.2.0]: https://github.com/js0935/APK_TW_SignIn_Extension/compare/v2.1.7...v2.2.0
 [2.1.7]: https://github.com/js0935/APK_TW_SignIn_Extension/compare/v2.1.6...v2.1.7

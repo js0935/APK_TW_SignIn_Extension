@@ -35,7 +35,7 @@
    - 注入腳本填入 `username`、`password`、`questionid`、`answer`，並**強制勾選 `cookietime`（自動登錄）**
    - 偵測 Cloudflare Turnstile token：若無 Turnstile 或 token 已就緒，點擊 `loginsubmit`
    - 若 Turnstile 尚未完成，會在頁面注入 watcher；當 `cf-turnstile-response` token 出現時自動勾選自動登錄並送出表單
-   - 等待登入 cookie／登入狀態；若背景等待逾時，回傳 `needsManualAction` 並保留登入分頁與 watcher 讓使用者完成驗證
+   - 等待登入 cookie／登入狀態（最多 120 秒，每秒重新檢查表單與 token，並重新確認自動登錄已勾選）；若背景等待逾時，回傳 `needsManualAction` 並保留登入分頁與 watcher 讓使用者完成驗證
 4. 登入成功後，既有的 cookie 監聽與登入後自動補簽流程會接手執行簽到。
 
 ## 限制
