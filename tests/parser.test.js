@@ -92,11 +92,25 @@ test('classifyWeeklyTaskView prefers action links over boilerplate text', () => 
   const applyHtml = '<a href="home.php?mod=task&do=apply&id=7">申請</a>';
   assert.equal(classifyWeeklyTaskView(applyHtml, '7').status, 'available');
 
-  const otherTaskHtml = '<a href="home.php?mod=task&do=draw&id=8">領取</a><div>已完成</div>';
+  const otherTaskHtml = '<a href="home.php?mod=task&do=draw&id=8">領取</a><div>已領取</div>';
   assert.equal(classifyWeeklyTaskView(otherTaskHtml, '7').status, 'claimed');
 
   const claimedHtml = '<div>任務已完成，獎勵已領取</div>';
   assert.equal(classifyWeeklyTaskView(claimedHtml, '7').status, 'claimed');
+
+  assert.equal(classifyWeeklyTaskView('<div>已完成任務列表</div>', '7').status, 'unknown');
+  assert.equal(
+    classifyWeeklyTaskView(
+      '<a href="home.php?mod=task&do=apply&formhash=abc">申請</a><div>已完成任務列表</div>',
+      '7'
+    ).status,
+    'available'
+  );
+  assert.equal(
+    classifyWeeklyTaskView('<a href="home.php?mod=task&do=draw&id=8">領取</a><div>已完成任務列表</div>', '7')
+      .status,
+    'unknown'
+  );
 
   assert.equal(classifyWeeklyTaskView('<div>需要先登錄</div>', '7').status, 'login_required');
   assert.equal(classifyWeeklyTaskView('<div>已經看過這頁</div>', '7').status, 'unknown');

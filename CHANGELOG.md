@@ -3,6 +3,15 @@
 所有重要變更都記錄於此檔案。格式參考 [Keep a Changelog](https://keepachangelog.com/zh-TW/1.1.0/)，
 版本號遵循 [Semantic Versioning](https://semver.org/lang/zh-TW/)。
 
+## [2.1.6] - 2026-12-30
+
+### Fixed
+
+- 修正「狀態檢查也顯示已領取但實際未領取」：
+  - `classifyWeeklyTaskView` 不再以裸「已完成」判定已領取，避免任務頁側欄／其他任務列表的「已完成任務」造成誤判；改為要求「已領取／任務完成／任務…已完成／已經完成／已獲得／已領過」等明確文案。
+  - `hasTaskActionLink` 支援單一任務頁省略 `id` 的 `do=apply`／`do=draw` 連結（例如 `home.php?mod=task&do=apply&formhash=...`），有操作連結時優先判定為可領取。
+- 新增測試：側欄「已完成任務」不誤判、無 id 的申請／領取連結可辨識、其他任務 id 的連結不影響目前任務。
+
 ## [2.1.5] - 2026-12-30
 
 ### Added
@@ -219,6 +228,7 @@
 - 修正「今日已簽到」早退時跳過每週積分領取的問題。
 - 所有背景請求加上逾時與重試。
 
+[2.1.6]: https://github.com/js0935/APK_TW_SignIn_Extension/compare/v2.1.5...v2.1.6
 [2.1.5]: https://github.com/js0935/APK_TW_SignIn_Extension/compare/v2.1.4...v2.1.5
 [2.1.4]: https://github.com/js0935/APK_TW_SignIn_Extension/compare/v2.1.3...v2.1.4
 [2.1.3]: https://github.com/js0935/APK_TW_SignIn_Extension/compare/v2.1.2...v2.1.3
