@@ -25,9 +25,11 @@ export async function launchExtension({ extraHosts = [] } = {}) {
   const hostRules = [`MAP apk.tw 127.0.0.1:${mock.port}`];
   for (const host of extraHosts) hostRules.push(`MAP ${host} 127.0.0.1:${mock.port}`);
   const executablePath = findChromiumExecutable();
+  const useChromiumChannel = process.platform === 'linux' && !process.env.CHROME_PATH;
   const context = await chromium.launchPersistentContext(userDataDir, {
     headless: true,
-    ...(executablePath ? { executablePath } : {}),
+    ...(useChromiumChannel ? { channel: 'chromium' } : {}),
+    ...(!useChromiumChannel && executablePath ? { executablePath } : {}),
     args: [
       `--disable-extensions-except=${EXTENSION_ROOT}`,
       `--load-extension=${EXTENSION_ROOT}`,
