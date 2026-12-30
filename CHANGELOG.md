@@ -3,6 +3,14 @@
 所有重要變更都記錄於此檔案。格式參考 [Keep a Changelog](https://keepachangelog.com/zh-TW/1.1.0/)，
 版本號遵循 [Semantic Versioning](https://semver.org/lang/zh-TW/)。
 
+## [2.1.4] - 2026-12-30
+
+### Fixed
+
+- 修正「每週積分顯示已領取但實際未領取」：
+  - `detectWeeklyTaskId` 改為優先檢查設定的 `weeklyTaskId`（預設 `7`）；只有設定 ID 無法辨識時才查任務列表，且只接受狀態為 `available` 的候選任務，不再把其他已領取任務（例如每日任務）誤認為每週積分並寫入已領取狀態。
+- 新增測試：設定任務 ID 優先於其他已領取任務、其他已領取任務不會被當成每週獎勵。
+
 ## [2.1.3] - 2026-12-24
 
 ### Fixed
@@ -204,6 +212,7 @@
 - 修正「今日已簽到」早退時跳過每週積分領取的問題。
 - 所有背景請求加上逾時與重試。
 
+[2.1.4]: https://github.com/js0935/APK_TW_SignIn_Extension/compare/v2.1.3...v2.1.4
 [2.1.3]: https://github.com/js0935/APK_TW_SignIn_Extension/compare/v2.1.2...v2.1.3
 [2.1.2]: https://github.com/js0935/APK_TW_SignIn_Extension/compare/v2.1.1...v2.1.2
 [2.1.1]: https://github.com/js0935/APK_TW_SignIn_Extension/compare/v2.1.0...v2.1.1

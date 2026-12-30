@@ -1505,17 +1505,40 @@ class APKTwBackground {
 
   async detectWeeklyTaskId(fallbackTaskId, siteBaseUrl) {
     try {
+      // Always prefer the configured task ID first when it is valid and
+      // recognizable. The task list can contain daily/other tasks whose
+      // "claimed" state must not be mistaken for the weekly reward task.
+      if (/^\d{1,6}$/.test(String(fallbackTaskId ?? ''))) {
+        const configuredRes = await fetchWithTimeout(
+          this.weeklyTaskUrl('view', '', String(fallbackTaskId), siteBaseUrl),
+          {},
+          8000
+        );
+        if (configuredRes.ok) {
+          const configuredView = classifyWeeklyTaskView(await configuredRes.text(), String(fallbackTaskId));
+          if (
+            configuredView.status === 'available' ||
+            configuredView.status === 'claimed' ||
+            configuredView.status === 'login_required'
+          ) {
+            return String(fallbackTaskId);
+          }
+        }
+      }
+
       const listRes = await fetchWithTimeout(buildSiteUrl(siteBaseUrl, '/home.php?mod=task'), {}, 8000);
       if (!listRes.ok) return fallbackTaskId;
       const ids = extractWeeklyTaskIds(await listRes.text());
-      if (ids.length === 0) return fallbackTaskId;
-      if (ids.length === 1) return ids[0];
-      for (const id of ids.slice(0, 6)) {
+      const candidates = ids.filter((id) => id !== String(fallbackTaskId));
+      if (candidates.length === 0) return fallbackTaskId;
+      // Only accept a detected candidate when it is actually claimable. Never
+      // auto-select another already-claimed task.
+      for (const id of candidates.slice(0, 6)) {
         try {
           const viewRes = await fetchWithTimeout(this.weeklyTaskUrl('view', '', id, siteBaseUrl), {}, 8000);
           if (!viewRes.ok) continue;
           const view = classifyWeeklyTaskView(await viewRes.text(), id);
-          if (view.status === 'available' || view.status === 'claimed') return id;
+          if (view.status === 'available') return id;
         } catch {
           /* try next candidate */
         }

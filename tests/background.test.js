@@ -1342,6 +1342,85 @@ test('weekly task auto-detection selects a claimable task id from the task list'
   assert.ok(requested.some((url) => url.includes('do=draw') && url.includes('id=12')));
 });
 
+test('weekly task auto-detection prefers the configured task id over claimed other tasks', async () => {
+  const stub = createChromeStub({
+    cookies: [AUTH_COOKIE],
+    sync: {
+      notifications: false,
+      weeklyTaskEnabled: true,
+      weeklyTaskId: '7',
+      weeklyTaskAutoDetect: true
+    }
+  });
+  const requested = [];
+  globalThis.fetch = async (url) => {
+    const href = String(url);
+    requested.push(href);
+    if (href.endsWith('/home.php?mod=task')) {
+      return jsonResponse(
+        '<a href="home.php?mod=task&amp;do=view&amp;id=9">task 9</a><a href="home.php?mod=task&amp;do=view&amp;id=7">task 7</a>'
+      );
+    }
+    if (href.includes('mod=task') && href.includes('do=view') && href.includes('id=9')) {
+      return jsonResponse('<div>任務已完成，獎勵已領取</div>');
+    }
+    if (href.includes('mod=task') && href.includes('do=view') && href.includes('id=7')) {
+      return jsonResponse(
+        '<input name="formhash" value="deadbeef"><a href="home.php?mod=task&amp;do=apply&amp;id=7">申請</a>'
+      );
+    }
+    if (href.includes('do=apply') && href.includes('id=7')) {
+      return jsonResponse('{"message":"申請成功"}');
+    }
+    if (href.includes('do=draw') && href.includes('id=7')) {
+      return jsonResponse('<root><![CDATA[領取成功，獲得 10 積分]]></root>');
+    }
+    return jsonResponse('{}', 404);
+  };
+  await loadBackground(stub);
+  const result = await sendMessage(stub, { action: 'claimWeeklyTask' });
+  assert.equal(result.claimed, true);
+  assert.ok(requested.includes('https://apk.tw/home.php?mod=task&do=apply&id=7&formhash=deadbeef'));
+  assert.ok(requested.some((url) => url.includes('do=draw') && url.includes('id=7')));
+  assert.ok(
+    !requested.some((url) => (url.includes('do=apply') || url.includes('do=draw')) && url.includes('id=9'))
+  );
+});
+
+test('weekly task auto-detection does not treat another claimed task as the weekly reward', async () => {
+  const stub = createChromeStub({
+    cookies: [AUTH_COOKIE],
+    sync: {
+      notifications: false,
+      weeklyTaskEnabled: true,
+      weeklyTaskId: '7',
+      weeklyTaskAutoDetect: true
+    }
+  });
+  const requested = [];
+  globalThis.fetch = async (url) => {
+    const href = String(url);
+    requested.push(href);
+    if (href.endsWith('/home.php?mod=task')) {
+      return jsonResponse('<a href="home.php?mod=task&amp;do=view&amp;id=9">task 9</a>');
+    }
+    if (href.includes('mod=task') && href.includes('do=view') && href.includes('id=9')) {
+      return jsonResponse('<div>任務已完成，獎勵已領取</div>');
+    }
+    if (href.includes('mod=task') && href.includes('do=view') && href.includes('id=7')) {
+      return jsonResponse('<div>找不到任務</div>');
+    }
+    return jsonResponse('{}', 404);
+  };
+  await loadBackground(stub);
+  const result = await sendMessage(stub, { action: 'claimWeeklyTask' });
+  assert.equal(result.claimed, false);
+  assert.equal(stub.localStore.apk_tw_weekly_claimed, undefined);
+  assert.ok(
+    !requested.some((url) => (url.includes('do=apply') || url.includes('do=draw')) && url.includes('id=9'))
+  );
+});
+
 test('debug log retention hours removes old debug entries', async () => {
   const oldTimestamp = Date.now() - 2 * 60 * 60 * 1000;
   const stub = createChromeStub({
