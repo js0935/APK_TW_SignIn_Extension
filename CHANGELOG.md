@@ -3,6 +3,13 @@
 所有重要變更都記錄於此檔案。格式參考 [Keep a Changelog](https://keepachangelog.com/zh-TW/1.1.0/)，
 版本號遵循 [Semantic Versioning](https://semver.org/lang/zh-TW/)。
 
+## [2.2.1] - 2026-12-31
+
+### Fixed
+
+- 自動登入現在會**強制勾選「自動登錄（cookietime）」**，避免登入後 session 未保存。
+- 修正自動登入停在登入頁等待 Cloudflare Turnstile 後不再送出的問題：填表時注入 watcher，當 `cf-turnstile-response` token 出現時會自動勾選自動登錄並點擊 `loginsubmit`；背景等待超時後回傳 `needsManualAction`（保留分頁與 watcher），使用者完成驗證後會自動送出表單，登入 cookie 再由既有流程觸發簽到。
+
 ## [2.2.0] - 2026-12-31
 
 ### Added
@@ -253,6 +260,7 @@
 - 修正「今日已簽到」早退時跳過每週積分領取的問題。
 - 所有背景請求加上逾時與重試。
 
+[2.2.1]: https://github.com/js0935/APK_TW_SignIn_Extension/compare/v2.2.0...v2.2.1
 [2.2.0]: https://github.com/js0935/APK_TW_SignIn_Extension/compare/v2.1.7...v2.2.0
 [2.1.7]: https://github.com/js0935/APK_TW_SignIn_Extension/compare/v2.1.6...v2.1.7
 [2.1.6]: https://github.com/js0935/APK_TW_SignIn_Extension/compare/v2.1.5...v2.1.6

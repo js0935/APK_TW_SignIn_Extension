@@ -32,9 +32,10 @@
 3. 「立即自動登入」會：
    - 檢查 Cookie／站點權限與是否已登入
    - 開啟可見的登入分頁
-   - 注入腳本填入 `username`、`password`、`questionid`、`answer`、`cookietime`
+   - 注入腳本填入 `username`、`password`、`questionid`、`answer`，並**強制勾選 `cookietime`（自動登錄）**
    - 偵測 Cloudflare Turnstile token：若無 Turnstile 或 token 已就緒，點擊 `loginsubmit`
-   - 等待登入 cookie／登入狀態；若 Turnstile 尚未完成，回傳 `needsManualAction` 並保留登入分頁讓使用者完成驗證
+   - 若 Turnstile 尚未完成，會在頁面注入 watcher；當 `cf-turnstile-response` token 出現時自動勾選自動登錄並送出表單
+   - 等待登入 cookie／登入狀態；若背景等待逾時，回傳 `needsManualAction` 並保留登入分頁與 watcher 讓使用者完成驗證
 4. 登入成功後，既有的 cookie 監聽與登入後自動補簽流程會接手執行簽到。
 
 ## 限制

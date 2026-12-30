@@ -1971,7 +1971,6 @@ class APKTwBackground {
       return { success: true, alreadyLoggedIn: true, message: '已登入' };
     }
     let tab;
-    let submitted = false;
     let sawTurnstile = false;
     try {
       tab = await ext.tabs.create({
@@ -1992,11 +1991,7 @@ class APKTwBackground {
             func: (cred) => {
               const form = document.querySelector('form[name="login"], form[id^="loginform_"]');
               if (!form) {
-                return {
-                  formFound: false,
-                  url: globalThis.location.href,
-                  alreadyLoggedIn: /\/forum\.php$/i.test(globalThis.location.pathname)
-                };
+                return { formFound: false, url: globalThis.location.href };
               }
               const setVal = (el, value) => {
                 if (!el) return;
@@ -2024,19 +2019,45 @@ class APKTwBackground {
                 setVal(answerInput, cred.answer);
               }
               const cookieCheckbox = form.querySelector('input[name="cookietime"]');
-              if (cookieCheckbox && cred.cookietime) cookieCheckbox.checked = true;
+              if (cookieCheckbox) {
+                cookieCheckbox.checked = true;
+                cookieCheckbox.dispatchEvent(new globalThis.Event('change', { bubbles: true }));
+              }
               const turnstileInput = form.querySelector('input[name="cf-turnstile-response"]');
               const turnstileWidget = form.querySelector(
                 '.cf-turnstile_box, iframe[src*="challenges.cloudflare.com"]'
               );
               const hasTurnstile = !!(turnstileInput || turnstileWidget);
-              const tokenReady = !hasTurnstile || !!(turnstileInput && turnstileInput.value);
-              return {
-                formFound: true,
-                hasTurnstile,
-                tokenReady,
-                url: globalThis.location.href
+              const submitForm = () => {
+                const btn = form.querySelector(
+                  'button[name="loginsubmit"], button[type="submit"], input[type="submit"]'
+                );
+                if (btn) btn.click();
+                else if (form.requestSubmit) form.requestSubmit();
+                return true;
               };
+              if (!hasTurnstile || (turnstileInput && turnstileInput.value)) {
+                submitForm();
+                return { formFound: true, submitted: true, hasTurnstile };
+              }
+              if (form.dataset.apkTwAutoLogin === '1') {
+                return { formFound: true, submitted: false, hasTurnstile, waiting: true };
+              }
+              form.dataset.apkTwAutoLogin = '1';
+              let attempts = 0;
+              const timer = globalThis.setInterval(() => {
+                attempts += 1;
+                const token = form.querySelector('input[name="cf-turnstile-response"]')?.value;
+                if (token) {
+                  const checkbox = form.querySelector('input[name="cookietime"]');
+                  if (checkbox) checkbox.checked = true;
+                  globalThis.clearInterval(timer);
+                  submitForm();
+                } else if (attempts > 1200) {
+                  globalThis.clearInterval(timer);
+                }
+              }, 500);
+              return { formFound: true, submitted: false, hasTurnstile, waiting: true };
             },
             args: [credentials]
           });
@@ -2046,27 +2067,24 @@ class APKTwBackground {
         }
         if (!state || !state.formFound) continue;
         if (state.hasTurnstile) sawTurnstile = true;
-        if (state.tokenReady && !submitted) {
-          try {
-            const submitResults = await ext.scripting.executeScript({
-              target: { tabId },
-              func: () => {
-                const form = document.querySelector('form[name="login"], form[id^="loginform_"]');
-                if (!form) return false;
-                const btn = form.querySelector(
-                  'button[name="loginsubmit"], button[type="submit"], input[type="submit"]'
-                );
-                if (btn) btn.click();
-                else if (form.requestSubmit) form.requestSubmit();
-                return true;
-              }
-            });
-            submitted = !!submitResults[0]?.result;
-          } catch {
-            /* ignore submit errors and keep waiting */
+        if (state.waiting) {
+          for (let j = 0; j < 12; j++) {
+            await sleep(1000);
+            if (await this.checkLoginStatus(settings)) {
+              await this.debugLog('login', '自動登入成功', { tabId });
+              return { success: true, tabId, message: '登入成功' };
+            }
           }
+          return {
+            success: false,
+            needsManualAction: true,
+            waiting: true,
+            tabId,
+            errorCode: 'turnstile_required',
+            error: '請在登入分頁完成 Cloudflare 人機驗證，完成後會自動送出登入表單'
+          };
         }
-        if (submitted) {
+        if (state.submitted) {
           for (let j = 0; j < 8; j++) {
             await sleep(1000);
             if (await this.checkLoginStatus(settings)) {
